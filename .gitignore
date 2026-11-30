@@ -1,0 +1,23 @@
+# Official competition inputs are not redistributed from this public repository.
+Data/South_African_Real_Acoustics.zip
+Data/Test.csv
+Data/sample_submission.csv
+
+# External audio and extracted public corpora are not redistributed here.
+Data/VTUAD/
+Data/phase1/bank/
+Data/phase1/vtuad/
+
+# Local caches and generated working outputs.
+Data/sa_cache/
+Data/phase1/v13_sub/
+Data/phase1/v14_sub/
+Data/phase1/v15_sub/
+Data/phase1/v15_exact/
+Data/phase1/v15_legacy_replay/
+Data/phase1/v15_replay_audit/
+
+# Python and local OS artifacts.
+__pycache__/
+*.py[cod]
+.DS_Store

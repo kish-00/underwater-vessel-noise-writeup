@@ -1,0 +1,240 @@
+{
+  "seed": 20261201,
+  "per_site_requested": 250,
+  "site_coverage": {
+    "1 Richards Bay": {
+      "usable_windows": 250,
+      "minutes": 1001174,
+      "excluded_reason": null
+    },
+    "2 Durban": {
+      "usable_windows": 250,
+      "minutes": 44640,
+      "excluded_reason": null
+    },
+    "3 Cape_Recife": {
+      "usable_windows": 0,
+      "minutes": 5928,
+      "minute_delta_is_60s_fraction": 0.9232326640796356,
+      "excluded_reason": "no contiguous 15-minute window in the export"
+    },
+    "4 Bird Island": {
+      "usable_windows": 250,
+      "minutes": 47552,
+      "excluded_reason": null
+    },
+    "5 St Croix Island": {
+      "usable_windows": 250,
+      "minutes": 250717,
+      "excluded_reason": null
+    },
+    "6 Riy_Banks": {
+      "usable_windows": 0,
+      "minutes": 4121,
+      "minute_delta_is_60s_fraction": 0.9233009708737864,
+      "excluded_reason": "no contiguous 15-minute window in the export"
+    },
+    "7 St_Francis": {
+      "usable_windows": 250,
+      "minutes": 169488,
+      "excluded_reason": null
+    },
+    "9 Fish Hoek": {
+      "usable_windows": 250,
+      "minutes": 53767,
+      "excluded_reason": null
+    },
+    "10 Sea Point": {
+      "usable_windows": 250,
+      "minutes": 3660,
+      "excluded_reason": null
+    },
+    "13 Saldhana Bay": {
+      "usable_windows": 250,
+      "minutes": 134732,
+      "excluded_reason": null
+    }
+  },
+  "n_windows_total": 2000,
+  "sites": {
+    "1 Richards Bay": {
+      "n": 250,
+      "split": "fit",
+      "share_mean": 0.11730801763495018,
+      "share_ci": [
+        0.1027976300786922,
+        0.13267761321638522
+      ],
+      "share_p90": 0.3134776477828753,
+      "baseline_mean_db": 105.95626041150037,
+      "burst_mean_db": 4.297292606555982,
+      "bg_var_db": 0.9125811602420127,
+      "share_baseline_corr": 0.01657685656039644,
+      "evidence_mean": 0.16173189518220094
+    },
+    "2 Durban": {
+      "n": 250,
+      "split": "fit",
+      "share_mean": 0.0864215578541168,
+      "share_ci": [
+        0.07526852445778164,
+        0.09799454523109949
+      ],
+      "share_p90": 0.20120501295751,
+      "baseline_mean_db": 109.31421745006307,
+      "burst_mean_db": 2.7058520354193036,
+      "bg_var_db": 0.7127182836332562,
+      "share_baseline_corr": -0.07532872080019766,
+      "evidence_mean": 0.13728030820824091
+    },
+    "4 Bird Island": {
+      "n": 250,
+      "split": "fit",
+      "share_mean": 0.19885201964520155,
+      "share_ci": [
+        0.17923252482691465,
+        0.21740433094079528
+      ],
+      "share_p90": 0.4620461962675503,
+      "baseline_mean_db": 125.53087525664965,
+      "burst_mean_db": 4.48681706202888,
+      "bg_var_db": 0.8109156697305044,
+      "share_baseline_corr": 0.2708027050397137,
+      "evidence_mean": 0.16018883607683138
+    },
+    "5 St Croix Island": {
+      "n": 250,
+      "split": "holdout",
+      "share_mean": 0.0741087813204071,
+      "share_ci": [
+        0.062431166240124306,
+        0.08645455989174745
+      ],
+      "share_p90": 0.21217629126670984,
+      "baseline_mean_db": 111.59648245098182,
+      "burst_mean_db": 1.8919982551328862,
+      "bg_var_db": 0.47954971720979245,
+      "share_baseline_corr": 0.19844854127440223,
+      "evidence_mean": 0.12145847437854343
+    },
+    "7 St_Francis": {
+      "n": 250,
+      "split": "fit",
+      "share_mean": 0.20147602023204003,
+      "share_ci": [
+        0.1957785361948911,
+        0.20742510243980952
+      ],
+      "share_p90": 0.31853868083249887,
+      "baseline_mean_db": 114.60239241078284,
+      "burst_mean_db": 8.08530531853697,
+      "bg_var_db": 1.8079676840092953,
+      "share_baseline_corr": -0.9795147745435616,
+      "evidence_mean": 0.1061947793554648
+    },
+    "9 Fish Hoek": {
+      "n": 250,
+      "split": "holdout",
+      "share_mean": 0.1965284129699706,
+      "share_ci": [
+        0.16861062451570916,
+        0.22362658454908005
+      ],
+      "share_p90": 0.6436291632228256,
+      "baseline_mean_db": 100.15422201063528,
+      "burst_mean_db": 2.5784105535070476,
+      "bg_var_db": 0.5120156665941542,
+      "share_baseline_corr": 0.4755451950503304,
+      "evidence_mean": 0.22914022426400624
+    },
+    "10 Sea Point": {
+      "n": 250,
+      "split": "fit",
+      "share_mean": 0.12290649136968475,
+      "share_ci": [
+        0.10564410640483107,
+        0.14172677338735262
+      ],
+      "share_p90": 0.35027487951856023,
+      "baseline_mean_db": 96.21042905293527,
+      "burst_mean_db": 3.609113513197743,
+      "bg_var_db": 0.8483294368548472,
+      "share_baseline_corr": -0.20845430373941137,
+      "evidence_mean": 0.14568176738022093
+    },
+    "13 Saldhana Bay": {
+      "n": 250,
+      "split": "holdout",
+      "share_mean": 0.14804660868480288,
+      "share_ci": [
+        0.130932157798634,
+        0.16626097177560437
+      ],
+      "share_p90": 0.35076618719604213,
+      "baseline_mean_db": 99.08181380454714,
+      "burst_mean_db": 3.550470973358384,
+      "bg_var_db": 0.9104035966365461,
+      "share_baseline_corr": 0.5898993412563565,
+      "evidence_mean": 0.16956501603644875
+    }
+  },
+  "pooled": {
+    "share_mean": 0.14320598871389675,
+    "share_p90": 0.35025876912155735,
+    "zero_fraction": 0.1195,
+    "share_baseline_corr": 0.1890685161743319
+  },
+  "test_descriptive": {
+    "note": "Test.csv used descriptively only; no parameter is fit on it",
+    "share_mean": 0.29015254164845383,
+    "share_p90": 0.6285245764939295,
+    "zero_fraction": 0.08266666666666667
+  },
+  "holdout_only": {
+    "5 St Croix Island": {
+      "n": 250,
+      "split": "holdout",
+      "share_mean": 0.0741087813204071,
+      "share_ci": [
+        0.062431166240124306,
+        0.08645455989174745
+      ],
+      "share_p90": 0.21217629126670984,
+      "baseline_mean_db": 111.59648245098182,
+      "burst_mean_db": 1.8919982551328862,
+      "bg_var_db": 0.47954971720979245,
+      "share_baseline_corr": 0.19844854127440223,
+      "evidence_mean": 0.12145847437854343
+    },
+    "9 Fish Hoek": {
+      "n": 250,
+      "split": "holdout",
+      "share_mean": 0.1965284129699706,
+      "share_ci": [
+        0.16861062451570916,
+        0.22362658454908005
+      ],
+      "share_p90": 0.6436291632228256,
+      "baseline_mean_db": 100.15422201063528,
+      "burst_mean_db": 2.5784105535070476,
+      "bg_var_db": 0.5120156665941542,
+      "share_baseline_corr": 0.4755451950503304,
+      "evidence_mean": 0.22914022426400624
+    },
+    "13 Saldhana Bay": {
+      "n": 250,
+      "split": "holdout",
+      "share_mean": 0.14804660868480288,
+      "share_ci": [
+        0.130932157798634,
+        0.16626097177560437
+      ],
+      "share_p90": 0.35076618719604213,
+      "baseline_mean_db": 99.08181380454714,
+      "burst_mean_db": 3.550470973358384,
+      "bg_var_db": 0.9104035966365461,
+      "share_baseline_corr": 0.5898993412563565,
+      "evidence_mean": 0.16956501603644875
+    }
+  }
+}
