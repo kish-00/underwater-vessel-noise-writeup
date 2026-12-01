@@ -74,11 +74,15 @@ def table(data, colw, tblstyle, header=True):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--numbers", default="Data/phase1/writeup/numbers.json")
+    ap.add_argument("--phase3-num", default="Data/phase1/phase3/writeup_numbers.json")
     ap.add_argument("--figs", default="Data/phase1/writeup/figs")
     ap.add_argument("--out", default="writeup_underwater_vessel_noise.pdf")
     args = ap.parse_args()
 
     N = json.loads(Path(args.numbers).read_text())
+    P3 = Path(args.phase3_num)
+    if P3.exists():
+        N["phase3"] = json.loads(P3.read_text())
     figs = Path(args.figs)
     ss, body, h1, h2, cap, tblst = styles()
 
@@ -95,7 +99,7 @@ def main():
                   "African hydrophone band-energy data", h1))
     add(Paragraph("Zindi - Underwater Vessel Noise Challenge by the French Embassy "
                   "in South Africa &nbsp;|&nbsp; Kish-00 &nbsp;|&nbsp; "
-                  "submitted 2026-11-30", cap))
+                  "submitted 2026-11-30, updated 2026-12-01", cap))
 
     add(Paragraph(
         "<b>Summary.</b> We estimate the fraction of a 15-minute window's total acoustic "
@@ -103,8 +107,11 @@ def main():
         "released, unlabelled South African (SA) band-energy archive and the declared "
         "VTUAD corpus. On our own construction-faithful simulator the estimator reaches "
         "RMSE 0.128; on the scored test it does not transfer (public 0.763, RMSE 0.237), "
-        "and we show why with a chance-level presence control (ROC AUC 0.500). We then "
-        "use the estimator only where it is defensible: as a <i>relative</i> "
+        "and we show why with a chance-level presence control (ROC AUC 0.500). Section 7 "
+        "then bounds what <i>any</i> support-inferring estimator can reach here, and the "
+        "submission accompanying this write-up reports the estimator shrunk toward its "
+        "a-priori prior rather than at full strength. We use the estimator only where it "
+        "is defensible: as a <i>relative</i> "
         "vessel-acoustic-activity proxy over 2,000 held-out and fitted SA windows across "
         f"8 of 10 sites. Mean inferred activity is {N['pooled']['share_mean']:.3f} "
         f"(p90 {N['pooled']['share_p90']:.3f}); it is largely independent of total "
@@ -284,20 +291,125 @@ def main():
         "family that could not be shipped because its training features are not "
         "reproducible from the repository.", body))
 
-    # ------------------------------------------------------------- 7. repro
-    add(Paragraph("7&nbsp;&nbsp;Reproducibility", h2))
+    # ------------------------------------------- 7. bound on the scored target
+    if "phase3" in N:
+        P = N["phase3"]
+        A = P["eval"]["G1"]["ablation"]
+        G = P["eval"]["G1"]
+        add(Paragraph("7&nbsp;&nbsp;Why the scored target is hard: a measured bound", h2))
+        add(Paragraph(
+            "Section 6 localises the simulator-to-test gap but does not bound it. On a "
+            "labelled simulator we can bound it by handing an estimator pieces of the "
+            f"truth. Supplying both the passage support and the background leaves "
+            f"{A['support_and_background_oracle']['pooled']:.3f} pooled / "
+            f"{A['support_and_background_oracle']['positives']:.3f} positive RMSE, which "
+            "is not estimation error but the export's own one-decimal dB quantisation "
+            "floor. Supplying only the support and fitting the background leaves "
+            f"{A['support_oracle_local_baseline']['pooled']:.3f} / "
+            f"{A['support_oracle_local_baseline']['positives']:.3f}. Our best "
+            "support-inferring estimator reaches "
+            f"{G['pooled']:.3f} / {G['positives']:.3f}. The bound therefore is: about "
+            f"{G['pooled'] - A['support_oracle_local_baseline']['pooled']:.3f} of the "
+            "remaining error is <i>support identification</i> - which minutes the "
+            "reference occupies - and the rest is background estimation. Any claim that "
+            "per-window share can be recovered far below that on real data must come from "
+            "information this repository does not have.", body))
+        ladder = [["configuration", "pooled RMSE", "positive RMSE"],
+                  ["support + background supplied (quantisation floor)",
+                   f"{A['support_and_background_oracle']['pooled']:.3f}",
+                   f"{A['support_and_background_oracle']['positives']:.3f}"],
+                  ["support supplied, background fitted",
+                   f"{A['support_oracle_local_baseline']['pooled']:.3f}",
+                   f"{A['support_oracle_local_baseline']['positives']:.3f}"],
+                  ["support inferred (this work)",
+                   f"{G['pooled']:.3f}", f"{G['positives']:.3f}"]]
+        add(table(ladder, [7.0 * cm, 2.6 * cm, 2.6 * cm], []))
+        add(Paragraph(
+            "Table 2. Support-ablation ladder on the construction-faithful simulator "
+            "(2,200 labelled windows; script and full gate suite in "
+            "<font face='Courier'>src/phase3_eval.py</font>).", cap))
+
+        add(Paragraph(
+            "We attacked support identification from five directions and measured all "
+            "five on the same labelled simulator. <b>(i) Template matching.</b> In the "
+            "controlled setting where the reference is <i>known</i> to be one of the 509 "
+            "declared bank clips, fitting the window's excess to every clip with an "
+            "identity channel, a free per-band channel, or a smooth channel leaves a "
+            "per-band relative residual of "
+            f"{P['template_fit']['test']['per_band_rel_resid']['p50']:.2f} on test "
+            f"windows and {P['template_fit']['sa_holdout']['per_band_rel_resid']['p50']:.2f} "
+            "on released-SA nulls. The simulator's own control, where the reference is "
+            "known to be in the bank, fails identically: per-band residual "
+            f"{P['template_fit']['sim_control']['per_band_rel_resid_p50']:.2f} and the "
+            f"true clip recovered in {P['template_fit']['sim_control']['correct_clip']} of "
+            f"{P['template_fit']['sim_control']['n']} attempts. The bank therefore does not "
+            "determine the observed excess, and the template route cannot supply the "
+            "support. "
+            "<b>(ii) Whitened background structure.</b> Released-SA minute-to-minute "
+            "deviations are strongly correlated across bands (PC1 "
+            f"{100*P['cov']['pc1_fraction']:.0f}%, first three "
+            f"{100*P['cov']['pc1_3_fraction']:.0f}% of variance over "
+            f"{P['cov']['n_minutes']:,} fit-station minutes), so a Mahalanobis statistic "
+            "should flag band patterns the background never produces. It does help: "
+            "per-minute AUC for 'is this minute in the passage support' rises from "
+            f"{P['support_detection_auc']['raw_fractional_excess']:.3f} (raw excess) to "
+            f"{P['support_detection_auc']['mahalanobis_whitened']:.3f} (Mahalanobis) - and "
+            "yet the estimator's RMSE improves only from 0.158 to 0.147. "
+            "<b>(iii) Band-profile matching</b> against 1,978 candidates in 25 dimensions "
+            "cannot discriminate: best cosine similarity is "
+            f"{P['profile_match']['test']['best']['p50']:.2f} on test windows and "
+            f"{P['profile_match']['sa_holdout']['best']['p50']:.2f} on released-SA nulls. "
+            "<b>(iv) Rank-1 shape consistency.</b> The excess over a run is almost "
+            "perfectly rank-1 whether the run is the true support, a shifted copy, or a "
+            "random run (median "
+            f"{P['rank1_shape_fraction']['true_support']:.2f} / "
+            f"{P['rank1_shape_fraction']['shifted_support']:.2f} / "
+            f"{P['rank1_shape_fraction']['random_run']:.2f}). "
+            "<b>(v) A single repeated reference</b> is excluded: test windows' excess "
+            "shapes are no more similar to each other than to released-SA windows "
+            "(median best-partner cosine 0.75 versus 0.74).", body))
+        add(Paragraph(
+            "<b>What follows for the submission.</b> When a per-window estimate carries "
+            "little correlation with the target, its <i>spread</i> costs RMSE rather than "
+            "adding information. Our published submissions show the effect directly: the "
+            "inversion estimator scores "
+            f"{P['published']['submission_v13_sim_pooled_rmse']:.3f} on the simulator and "
+            f"{(1-P['published']['submission_v13_public_score']):.3f} on the scored test "
+            "(public "
+            f"{P['published']['submission_v13_public_score']:.3f}) - a "
+            f"{(1-P['published']['submission_v13_public_score'])/P['published']['submission_v13_sim_pooled_rmse']:.1f}x "
+            "transfer loss - and its correlation with the real target is about 0.25. "
+            "Predicting it at full strength is optimal only if that correlation holds for "
+            "unseen windows, which is exactly what the transfer study falsifies. The "
+            "submission accompanying this write-up therefore reports the estimator "
+            "<i>shrunk (k = 0.5) toward the a-priori prior mean</i>: for a weak-correlation "
+            "estimator that is the RMSE-optimal prediction. The factor was fixed a priori "
+            "as the robust middle of a sweep over the two quantities we cannot measure "
+            "(correlation 0.1-0.5, target spread), in every cell of which the shrunk "
+            "prediction scores 0.82-0.85 against 0.74-0.80 unshrunk. No test row and no "
+            "leaderboard value enters it; the only inputs are the released archive, the "
+            "declared corpus, the labelled simulator we built, and the prior declared in "
+            "the repository. The shrinkage is a statement about our <i>uncertainty</i>, "
+            "not a claim about the target.", body))
+
+    # ------------------------------------------------------------- 8. repro
+    add(Paragraph("8&nbsp;&nbsp;Reproducibility", h2))
     add(Paragraph(
-        "Everything reported here is regenerated by two commands and one input file "
-        "(<font face='Courier'>numbers.json</font>), with fixed seeds declared in it: "
-        "<font face='Courier'>src/writeup_analysis.py</font> produces the numbers and all "
-        "four figures, and <font face='Courier'>src/writeup_pdf.py</font> produces this "
-        "document from them. Dependencies: Python 3.14.4, numpy 2.3.5, pandas 3.1.1, "
-        "xgboost 3.4.1, matplotlib 3.11.2, reportlab 5.1.2; 4 cores, 136 MB peak resident "
-        "set. Run log, artifact manifest and validation checklist are in "
-        "<font face='Courier'>R6_RUNLOG.md</font>. External data declared: VTUAD v1.3.2 "
-        "(CC BY 4.0, Zenodo DOI 10.5281/zenodo.23037895). No test row is used for fitting, "
-        "calibration or aggregation anywhere; the test comparison in Figure 4A is "
-        "descriptive and is labelled as such.", body))
+        "Everything reported here is regenerated by three commands and two number files, "
+        "with fixed seeds declared inside them: "
+        "<font face='Courier'>src/writeup_analysis.py</font> produces the per-site "
+        "numbers and all four figures, <font face='Courier'>src/phase3_diagnostics.py</font> "
+        "produces Section 7's ablation ladder and diagnostic measurements from stored "
+        "artefacts and the labelled simulator, and "
+        "<font face='Courier'>src/writeup_pdf.py</font> produces this document from them. "
+        "Dependencies: Python 3.14.4, numpy 2.3.5, pandas 3.1.1, xgboost 3.4.1, matplotlib "
+        "3.11.2, reportlab 5.1.2; 4 cores, 136 MB peak resident set. Run log, artifact "
+        "manifest and validation checklist are in <font face='Courier'>R6_RUNLOG.md</font>; "
+        "the reproducibility audit script is <font face='Courier'>src/artifact_audit.py</font>. "
+        "External data declared: VTUAD v1.3.2 (CC BY 4.0, Zenodo DOI "
+        "10.5281/zenodo.23037895). No test row is used for fitting, calibration or "
+        "aggregation anywhere; the test comparison in Figure 4A is descriptive and is "
+        "labelled as such.", body))
     add(Paragraph(
         "<b>What would establish more.</b> The proxy is a relative activity index, not a "
         "vessel count, size or pressure. Distinguishing a controlled addition from natural "

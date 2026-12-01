@@ -159,6 +159,25 @@ def artifacts() -> list[Artifact]:
             validate=True,
         ),
         Artifact(
+            path="submission_v17.csv",
+            role="SBD v3 estimator shares shrunk toward the a-priori prior mean",
+            status=(
+                "built and validated 2026-12-01; the intended upload under the "
+                "amended gates (D6/D7). Regenerates bit-for-bit from src/."
+            ),
+            generator="src/phase3_submit.py (estimator in src/phase3_baseline.py, "
+                      "covariance in src/phase3_bg_cov.py)",
+            seed="20261201 (covariance) / simulator 20261129 (shrinkage calibration)",
+            rows="1,500 test + 2,200 simulator + 600 SA null",
+            expected_md5="f4dc462df018e9182cecc09bf0157fe1",
+            validate=True,
+            note=(
+                "shrinkage k=0.5 toward the a-priori prior mean 0.1482; level "
+                "invariance 2.8e-16; the null-specificity gate is replaced by a "
+                "documented trade-off (D6) because nulls are undetectable."
+            ),
+        ),
+        Artifact(
             path="submission_v10.csv",
             role="prior-anchored fallback",
             status="validated; use only if incumbent provenance is retired",

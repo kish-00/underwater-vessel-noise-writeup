@@ -49,8 +49,12 @@ python3 src/writeup_analysis.py \
   --seed 20261201 \
   --out Data/phase1/writeup
 
+python3 src/phase3_diagnostics.py \
+  --out Data/phase1/phase3/writeup_numbers.json
+
 python3 src/writeup_pdf.py \
   --numbers Data/phase1/writeup/numbers.json \
+  --phase3-num Data/phase1/phase3/writeup_numbers.json \
   --figs Data/phase1/writeup/figs \
   --out writeup_underwater_vessel_noise.pdf
 ```

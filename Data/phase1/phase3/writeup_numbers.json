@@ -1,0 +1,231 @@
+{
+  "seed": 20261201,
+  "cov": {
+    "n_minutes": 58024,
+    "pc1_fraction": 0.531614041846684,
+    "pc1_3_fraction": 0.7928396582796883,
+    "pc1_5_fraction": 0.8701448443252878,
+    "median_band_variance_db2": 4.831806916770875
+  },
+  "support_detection_auc": {
+    "raw_fractional_excess": 0.8168161194882249,
+    "mahalanobis_whitened": 0.8801432847174929,
+    "energy_outside_top3_pcs": 0.8196098022618397,
+    "n_minutes": 31873
+  },
+  "baseline_polynomial_order": {
+    "deg1": {
+      "pooled": 0.07387215896510535,
+      "positives": 0.08662278465552795
+    },
+    "deg2": {
+      "pooled": 0.08040739272708589,
+      "positives": 0.09428602551335886
+    },
+    "deg3": {
+      "pooled": 0.10867618095106973,
+      "positives": 0.12743411796258008
+    }
+  },
+  "rank1_shape_fraction": {
+    "true_support": 0.9907974168804815,
+    "shifted_support": 0.9977467784343838,
+    "random_run": 0.998090425895827
+  },
+  "template_fit": {
+    "test": {
+      "n": 120,
+      "identity_rel_resid": {
+        "p10": 0.8651232369411518,
+        "p50": 0.9359072764031844,
+        "p90": 0.9816710753667239
+      },
+      "per_band_rel_resid": {
+        "p10": 0.5760249700611549,
+        "p50": 0.7805635199136527,
+        "p90": 0.8783465532972526
+      },
+      "identity_better_frac": 0.0,
+      "best_clip_classes": {
+        "tug": 105,
+        "fishing": 15
+      }
+    },
+    "sa_holdout": {
+      "n": 39,
+      "identity_rel_resid": {
+        "p10": 0.9229353078169136,
+        "p50": 0.9732166959294287,
+        "p90": 0.9936262957551012
+      },
+      "per_band_rel_resid": {
+        "p10": 0.27431064547149286,
+        "p50": 0.6368123757950175,
+        "p90": 0.8289256580653774
+      },
+      "identity_better_frac": 0.0,
+      "best_clip_classes": {
+        "tug": 29,
+        "fishing": 10
+      }
+    },
+    "tau": 6.0,
+    "sim_control": {
+      "n": 120,
+      "correct_clip": 0,
+      "correct_clip_fraction": 0.0,
+      "identity_rel_resid_p50": 0.9571845765635472,
+      "per_band_rel_resid_p50": 0.771957308708805,
+      "note": "reference clip known to be in the declared bank; same fitter as test"
+    }
+  },
+  "profile_match": {
+    "tau": 51.76692111503673,
+    "test": {
+      "flagged": 41,
+      "best": {
+        "n": 41,
+        "mean": 0.941755875494735,
+        "p10": 0.8961568157086508,
+        "p50": 0.9478272652492018,
+        "p90": 0.9728038578941195
+      },
+      "null_best": {
+        "n": 41,
+        "mean": 0.8288520390355149,
+        "p10": 0.7227468586420717,
+        "p50": 0.837513883589733,
+        "p90": 0.8941493156492684
+      }
+    },
+    "sa_holdout": {
+      "flagged": 28,
+      "best": {
+        "n": 28,
+        "mean": 0.9442001590531431,
+        "p10": 0.9104389924172847,
+        "p50": 0.9511027981711249,
+        "p90": 0.9779585042669537
+      },
+      "null_best": {
+        "n": 28,
+        "mean": 0.766963387477548,
+        "p10": 0.6737708806998957,
+        "p50": 0.7645396564144338,
+        "p90": 0.9021454018186946
+      }
+    }
+  },
+  "eval": {
+    "generated_utc": "2026-12-01T07:34:04Z",
+    "estimator": "SBD v3: Mahalanobis-guarded whitened block ratio + local linear baseline",
+    "covariance": {
+      "n_minutes": 58024,
+      "seed": 20261201
+    },
+    "G1": {
+      "pooled": 0.14722869897962387,
+      "positives": 0.12120789457325981,
+      "nulls": 0.20075553805603139,
+      "core": 0.11821141514568474,
+      "stress": NaN,
+      "bias": 0.02837720174848463,
+      "pred_mean": 0.21223739546402054,
+      "run_len_hist": [
+        0,
+        6,
+        2023,
+        170,
+        0,
+        0,
+        1,
+        0
+      ],
+      "ablation": {
+        "support_oracle_local_baseline": {
+          "pooled": 0.06494676286407813,
+          "positives": 0.07615683002179678
+        },
+        "support_and_background_oracle": {
+          "pooled": 0.03134683087856165,
+          "positives": 0.03675741739333132
+        }
+      }
+    },
+    "G2": {
+      "n": 1200,
+      "mean_share": 0.08776748930133481,
+      "median_share": 0.0411547988707895,
+      "gt_0.02": 0.7158333333333333,
+      "gt_0.05": 0.44583333333333336,
+      "rmse_vs_zero": 0.15154872521095225
+    },
+    "G3": {
+      "-6dB": {
+        "max_abs_share_change": 8.326672684688674e-16
+      },
+      "+6dB": {
+        "max_abs_share_change": 8.049116928532385e-16
+      }
+    },
+    "G6": {
+      "n": 1500,
+      "mean": 0.26417605103237324,
+      "sd": 0.2177511171814724,
+      "p10": 0.028781495306378267,
+      "p25": 0.0751772335558366,
+      "p50": 0.19675831558670975,
+      "p75": 0.4379638719528342,
+      "p90": 0.6015672879168067,
+      "zero_fraction": 0.0006666666666666666,
+      "gt_0.02": 0.9333333333333333,
+      "run_len_hist": [
+        0,
+        0,
+        1421,
+        79,
+        0,
+        0,
+        0,
+        0
+      ],
+      "evidence_mean": 0.36722873194189376,
+      "evidence_p50": 0.32835066441065025
+    },
+    "G5": "all released-data inputs are bg_cov (fit stations) and a-priori gate constants; nothing fitted on Test.csv"
+  },
+  "bg_cov_report": {
+    "n_windows": 4000,
+    "n_minutes": 58024,
+    "seed": 20261201,
+    "trace": 102.07853481322124,
+    "top_eigenvalues": [
+      54.2664,
+      17.4979,
+      9.1676,
+      5.0176,
+      2.8736,
+      2.0038,
+      1.6115,
+      1.3701,
+      1.1608,
+      1.0781
+    ],
+    "variance_fraction_pc1_3": 0.7928396582796883,
+    "variance_fraction_pc1_5": 0.8701448443252878,
+    "diag_db2_median": 4.831806916770875,
+    "holdout_sites_excluded": [
+      "13 Saldhana Bay",
+      "5 St Croix Island",
+      "9 Fish Hoek"
+    ]
+  },
+  "published": {
+    "submission_v13_public_score": 0.763199315,
+    "submission_v13_sim_pooled_rmse": 0.12961334989815243,
+    "submission_v13_public_rmse": 0.2368,
+    "all_zeros_public_score": 0.753867825,
+    "incumbent_public_score": 0.767826604,
+    "note": "public scores of our own finished submissions; recorded for the transfer-loss statement only, never used as an estimator input"
+  }
+}
