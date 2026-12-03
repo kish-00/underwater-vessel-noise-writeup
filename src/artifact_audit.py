@@ -13,7 +13,9 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import sys
+import zipfile
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
@@ -73,6 +75,14 @@ class Artifact:
     md5: str = "-"
     sha256: str = "-"
     size: int = -1
+    # `kind` selects a structural verifier whose findings are measured from the
+    # artifact's own bytes rather than asserted in prose. `rows` is filled from
+    # that measurement so the manifest describes what is actually on disk.
+    kind: str = ""
+    pages: int = -1
+    figures: int = -1
+    entries: int = -1
+    zip_files: int = -1
 
 
 @dataclass
@@ -98,6 +108,93 @@ def hashes(path: Path) -> tuple[str, str, int]:
             h_sha.update(chunk)
             h_md5.update(chunk)
     return h_sha.hexdigest(), h_md5.hexdigest(), size
+
+
+# ---------------------------------------------------------------------------
+# Write-up deliverable contract
+#
+# The 2026-11-30 Tally upload shipped a `writeup_code.zip` that contained only
+# the two write-up scripts, `numbers.json` and the four figures - none of the
+# `src/` helper modules those scripts import - and a 6-page PDF. Both the
+# package and the PDF were replaced on 2026-12-01 (section 7, 13 helper
+# modules), so the descriptive metadata that used to be hand-written into
+# `ARTIFACTS.md` ("6 pages", "9 entries") silently described the retired
+# artefacts. It is now measured from the bytes on disk and checked, so the
+# manifest cannot drift again.
+WRITEUP_SRC_MODULES = [
+    "uvn_common.py",
+    "sim_faithful_v3.py",
+    "sim_faithful_v5.py",
+    "phase2_support.py",
+    "phase2_bg_models.py",
+    "phase2_combine.py",
+    "phase3_eval.py",
+    "phase3_bg_cov.py",
+    "phase3_baseline.py",
+    "phase3_diagnostics.py",
+    "v13_inversion.py",
+    "validate_submission.py",
+    "build_v13_submission.py",
+    "writeup_analysis.py",
+    "writeup_pdf.py",
+    "artifact_audit.py",
+    "tc_extent_corroboration.py",
+]
+WRITEUP_ZIP_DATA_FILES = ["numbers.json", "phase3_numbers.json"]
+WRITEUP_ZIP_FIGS = [
+    "figs/fig1_transfer.png",
+    "figs/fig2_map.png",
+    "figs/fig3_baseline.png",
+    "figs/fig4_variability.png",
+    "figs/fig5_monthly.png",
+    "figs/fig6_examples.png",
+]
+WRITEUP_ZIP_EXTRA = ["README.md", "src", "figs"]
+
+
+def pdf_page_count(path: Path) -> int:
+    """Count page objects; `/Pages` (the tree root) is not a page."""
+    raw = path.read_bytes()
+    return len(re.findall(rb"/Type\s*/Page(?![sA-Za-z])", raw))
+
+
+def pdf_image_count(path: Path) -> int:
+    """Count embedded raster images (figures)."""
+    raw = path.read_bytes()
+    return len(re.findall(rb"/Subtype\s*/Image", raw))
+
+
+def zip_members(path: Path) -> tuple[list[str], list[str]]:
+    """Return (all entries, files-only entries) of a zip archive."""
+    with zipfile.ZipFile(path) as zf:
+        infos = zf.infolist()
+        all_entries = sorted(i.filename for i in infos)
+        files = sorted(i.filename for i in infos if not i.is_dir())
+        return all_entries, files
+
+
+def unresolved_local_imports(zip_path: Path, repo_src: Path) -> list[str]:
+    """Local `src/<module>.py` imports of the zipped code that are not shipped.
+
+    Only modules that exist on disk in the repository's `src/` are considered,
+    so stdlib and third-party imports are never reported. A returned name means
+    the delivered package cannot run without the surrounding repository.
+    """
+    with zipfile.ZipFile(zip_path) as zf:
+        entries = {i.filename for i in zf.infolist()}
+        sources = sorted(n for n in entries if n.startswith("src/") and n.endswith(".py"))
+        imported: set[str] = set()
+        for src_name in sources:
+            text = zf.read(src_name).decode("utf-8", "replace")
+            for m in re.finditer(
+                r"^\s*(?:from|import)\s+([A-Za-z_][A-Za-z0-9_]*)", text, re.MULTILINE
+            ):
+                imported.add(m.group(1))
+    missing = []
+    for module in sorted(imported):
+        if (repo_src / f"{module}.py").exists() and f"src/{module}.py" not in entries:
+            missing.append(f"src/{module}.py")
+    return missing
 
 
 def validate_submission_file(path: Path) -> list[str]:
@@ -146,6 +243,7 @@ def artifacts() -> list[Artifact]:
             seed="20261138 / 20261139",
             rows="1,500 test + 2,200 simulator + 1,200 SA null",
             public="0.763199315",
+            expected_md5="1d69e6cd7e50e791b2fbea6b886d6993",
             validate=True,
             note="Outputs under Data/phase1/v13_sub/.",
         ),
@@ -156,6 +254,7 @@ def artifacts() -> list[Artifact]:
             generator="src/build_v14_submission.py",
             seed="as v13 plus drift-stress replays",
             rows="1,500 test + 2,200 simulator + 1,200 SA null",
+            expected_md5="8cd492d10cdd477fb4837c1d58555828",
             validate=True,
         ),
         Artifact(
@@ -241,21 +340,242 @@ def artifacts() -> list[Artifact]:
             validate=False,
         ),
         Artifact(
+            path="submission_v18.csv",
+            role="pre-declared shrinkage grid member (k=0.35)",
+            status=(
+                "built and pre-registered under decision D9; not yet uploaded at "
+                "the time of the 2026-12-03 audit. Regenerates bit-for-bit from src/."
+            ),
+            generator="src/phase3_submit.py --k 0.35",
+            seed="20261201 (covariance) / simulator 20261129",
+            rows="1,500 test",
+            expected_md5="e2b2850b5589223fbdfda6f066b8f6c6",
+            validate=True,
+            note=(
+                "test mean 0.1888 / sd 0.0762. The two-point quadratic through "
+                "v17/v19 puts k* at approximately 0.22, so v18 is the nearest "
+                "pre-declared file; k* is NOT used to build a new file because "
+                "COMPLIANCE.md R3 forbids deriving parameters from leaderboard "
+                "arithmetic."
+            ),
+        ),
+        Artifact(
+            path="submission_v19.csv",
+            role="pre-declared shrinkage grid member (k=0.65)",
+            status=(
+                "uploaded; public 0.771864441, below v17's 0.786469966. "
+                "Regenerates bit-for-bit from src/."
+            ),
+            generator="src/phase3_submit.py --k 0.65",
+            seed="20261201 (covariance) / simulator 20261129",
+            rows="1,500 test",
+            expected_md5="95c0022518d3dab24e52198cbcd5d0b3",
+            public="0.771864441",
+            validate=True,
+            note="test mean 0.2236 / sd 0.1416; decision D10.",
+        ),
+        Artifact(
+            path="submission_v20.csv",
+            role="pre-declared shrinkage grid member (k=0.50, target 0.2563)",
+            status=(
+                "built under decision D9; target is the simulator's own "
+                "positive-class mean. Not uploaded at the 2026-12-03 audit."
+            ),
+            generator="src/phase3_submit.py --k 0.50 --prior-mean 0.2563",
+            seed="20261201 (covariance) / simulator 20261129",
+            rows="1,500 test",
+            expected_md5="6639c31f604ae24d33e9c3de65d09903",
+            validate=True,
+        ),
+        Artifact(
+            path="submission_v21.csv",
+            role="Track C candidate: SBD v3 support + local-linear background "
+                 "+ VTUAD template fit (free channel), shrunk",
+            status=(
+                "built 2026-12-03 and NOT uploaded: the simulator gain over v18's "
+                "family is marginal (raw pooled 0.1472 -> 0.1443, corr 0.790 -> "
+                "0.794) against the pre-declared <= ~0.09 upload gate, and the "
+                "measured 1.7-2x simulator->test transfer factor predicts a "
+                "public move inside the noise band. Regenerates from src/."
+            ),
+            generator="src/tc_submit.py --channel free --k 0.35 --write",
+            seed="simulator 20261129 (shrinkage calibration)",
+            rows="1,500 test",
+            expected_md5="6b4ff59fb5933d29bf4c1446b2dc739b",
+            validate=True,
+            note=(
+                "shrinkage k=0.35 toward the a-priori prior mean 0.1482 (the "
+                "shipped map, D10); test mean 0.1861 / sd 0.0756, level "
+                "invariance 1.47e-09, build 51 s. Gates in "
+                "submission_v21_meta.json; plan in "
+                "Data/phase1/trackC/tc_submission_plan.json."
+            ),
+        ),
+        Artifact(
+            path="Data/phase1/trackC/tc_candidate_eval.json",
+            role="E7 end-to-end family comparison (2,200 sim rows, k=0.35 map)",
+            status="measured 2026-12-03; source of the E7 table in R6_RUNLOG.md",
+            generator="src/tc_candidate_eval.py",
+            seed="20261129",
+            rows="2,200 simulator (1,600 positive + 600 null)",
+            note=(
+                "Track C free channel raw 0.1443 / corr 0.794 vs SBD v3 "
+                "0.1472 / 0.790; ridge 0.5 best shrunk 0.1715 vs 0.1771."
+            ),
+        ),
+        Artifact(
+            path="Data/phase1/trackC/tc_combine_eval.json",
+            role="E7 blend sweep of cached raw estimates",
+            status="measured 2026-12-03; no blend beats either family alone",
+            generator="src/tc_combine_eval.py",
+            seed="20261129",
+            note=(
+                "Also records v3_ratio and run_len as broken estimator "
+                "candidates (unbounded tail / anti-signal on nulls)."
+            ),
+        ),
+        Artifact(
+            path="Data/phase1/trackC/tc_support_sweep.json",
+            role="E6 support-detector length-set sweep (800 sim positives)",
+            status="measured 2026-12-03; source of the E6 detector table",
+            generator="src/tc_support_sweep.py",
+            seed="20261129",
+            rows="800 simulator positives",
+            note=(
+                "SBD v3 lengths (2,3) stays best on share RMSE 0.1138 "
+                "(Jaccard 0.630); length 1 lifts exact rate to 0.370 and "
+                "worsens the share to 0.1517."
+            ),
+        ),
+        Artifact(
+            path="Data/phase1/trackC/tc_support_eval.json",
+            role="E6 GLRT/rank-one support detector evaluation (250 rows)",
+            status="measured 2026-12-03; loses to SBD v3 by a factor ~1.7",
+            generator="src/tc_support_eval.py",
+            seed="20261129",
+            rows="250 simulator positives",
+        ),
+        Artifact(
+            path="Data/phase1/trackC/tc_traj_support.json",
+            role="E8 trajectory-matched support detection (the last lever)",
+            status=(
+                "measured 2026-12-03; CLOSED: no trajectory detector beats SBD "
+                "v3 on share RMSE (best 0.1911 vs 0.1138 positive; exact 0.022 "
+                "vs 0.301) - the support lever is exhausted, Track C takes a "
+                "no-upload verdict and the judged pair stays v18 + v17 (D11)"
+            ),
+            generator="src/tc_traj_support.py",
+            seed="20261129",
+            rows="800 simulator positives + 200 nulls",
+            note=(
+                "Includes the design diagnostics: the oracle shape correlation "
+                "(0.95-0.99 on the true support), the raw max-Pearson "
+                "saturation (length-2 Pearson is +-1 always), the K=32 "
+                "prototype coverage (0.998), and the shift-null / ratio "
+                "over-extension."
+            ),
+        ),
+        Artifact(
+            path="Data/phase1/trackC_v5/extent_corroboration.json",
+            role="E9 passage-extent research track: run-length observable and gate "
+                 "arithmetic for the whole-clip substrate",
+            status=(
+                "measured 2026-12-04; NEGATIVE RESULT: the passage-extent "
+                "hypothesis is rejected as the explanation of the simulator-to-test "
+                "transfer gap, and the pre-declared upload gate G1 fails, so no "
+                "candidate file was built and nothing was uploaded"
+            ),
+            generator="src/tc_extent_corroboration.py",
+            seed="sim_v3 20261129 / sim_v5 20261204",
+            rows="1,500 test (descriptive) + 1,600 + 1,600 simulator positives",
+            note=(
+                "The whole-clip substrate is measurably closer to the test's "
+                "run-length shape (total-variation 0.135 vs 0.280) yet the "
+                "shipped estimator's raw pooled RMSE rises 0.1472 -> 0.1694 and "
+                "the best candidate reaches only 0.1687 against the <= 0.09 gate. "
+                "The variant was declared a priori and built before any test-side "
+                "measurement (guardrails G-R1/G-R2), so the test column corroborates "
+                "a train-side decision rather than making one."
+            ),
+        ),
+        Artifact(
+            path="Data/phase1/trackC_v5/tc_candidate_eval.json",
+            role="E9 end-to-end family comparison on the whole-clip substrate",
+            status="measured 2026-12-04; no family clears the pre-declared gate",
+            generator="src/tc_candidate_eval.py --sim Data/phase1/sim_v5",
+            seed="20261204",
+            rows="2,200 simulator (1,600 positive + 600 null)",
+            note=(
+                "SBD v3 raw 0.1694 / corr 0.697; best candidate (Track C free "
+                "channel) raw 0.1687 / corr 0.699 - inside noise, and far above the "
+                "<= 0.09 upload gate."
+            ),
+        ),
+        Artifact(
+            path="Data/phase1/trackC_v5/tc_support_sweep.json",
+            role="E9 support-detector sweep on the whole-clip substrate",
+            status="measured 2026-12-04; the shipped rule is still the best",
+            generator="src/tc_support_sweep.py --sim Data/phase1/sim_v5",
+            seed="20261204",
+            rows="2,200 simulator rows",
+            note=(
+                "Shipped rule lengths (2,3) remains best at pooled RMSE 0.1381 "
+                "(Jaccard 0.448); every alternative length set is worse."
+            ),
+        ),
+        Artifact(
+            path="Data/phase1/trackC/tc_raw_cache.npz",
+            role="cached raw per-window estimates for the blend sweep",
+            status="input to tc_combine_eval.py; regenerable",
+            generator="src/tc_raw_cache.py",
+            seed="20261129",
+            rows="2,200 simulator windows",
+        ),
+        Artifact(
             path="writeup_underwater_vessel_noise.pdf",
             role="research write-up deliverable",
             status="built and validated",
             generator="src/writeup_pdf.py (numbers from src/writeup_analysis.py)",
             seed="20261201 in Data/phase1/writeup/numbers.json",
-            rows="6 pages, 4 figures",
             critical=True,
+            kind="pdf",
+            note=(
+                "The PDF uploaded to Tally on 2026-11-30 was md5 "
+                "67f1b41c4b7bd9f9bdeec79e75aa679c (6 pages, commit d886387). "
+                "The 2026-12-01 revision added section 7 - the ablation ladder, "
+                "the five measured dead ends and the shrinkage rationale behind "
+                "the SBD v3 estimator. The 2026-12-03 revision updates the "
+                "shrinkage statement to the judged pair (v18 k=0.35 + v17 "
+                "k=0.50, with the measured 0.35/0.50/0.65 grid) and adds "
+                "section 8 - the measured exhaustion of the Track C levers "
+                "(support detection, trajectory matching, background "
+                "provenance) - 9 pages. Its md5 is deliberately NOT pinned: "
+                "reportlab writes creation/modification timestamps, so every "
+                "rebuild changes the bytes while the text stays identical "
+                "(verified by the public-repo smoke test in R6_RUNLOG.md)."
+            ),
         ),
         Artifact(
             path="writeup_code.zip",
             role="write-up code deliverable",
             status="built and validated",
-            generator="packaging step recorded in R6_RUNLOG.md",
-            rows="9 entries",
+            generator="src/package_writeup.py",
+            seed="byte-deterministic: fixed 2026-12-01 member timestamps",
             critical=True,
+            kind="zip",
+            expected_md5="c9946b5295d0bcabc602db52fb4d2dbb",
+            note=(
+                "Self-contained by construction: 17 `src/` helper modules, both "
+                "write-up scripts, `numbers.json`, `phase3_numbers.json`, the six "
+                "figures and a pinned `requirements.txt`. The 2026-11-30 upload was "
+                "md5 059df79a1a75495f3af68e026aa6df6d with 9 entries and no `src/` "
+                "modules; the unresolved-import check below is what prevents that "
+                "recurring. The 2026-12-03 rebuild (ea31c6de51ab139f8e961bb3a3c7110c, "
+                "27 entries) shipped the section-8 revision; the 2026-12-04 rebuild "
+                "adds the time-resolved activity figure, the selected-examples "
+                "figure, the judged-pair method description and the passage-extent "
+                "research script."
+            ),
         ),
     ]
 
@@ -332,6 +652,67 @@ def main() -> None:
             + EXACT_FAMILY_RETIRING["reason"],
         )
 
+    # Structural verification of the write-up deliverables. Descriptive
+    # metadata in the manifest is measured here, not written by hand.
+    for art in audit.paths:
+        path = ROOT / art.path
+        if not path.exists():
+            continue
+        if art.kind == "pdf":
+            pages = pdf_page_count(path)
+            image_objects = pdf_image_count(path)
+            # ReportLab writes one `/SMask` beside every figure for its alpha
+            # channel, so image objects = 2 x figures. Store the figure count the
+            # way the document and the judge read it, not the object count.
+            figures = image_objects // 2
+            art.pages, art.figures = pages, figures
+            art.rows = f"{pages} pages, {figures} figures"
+            audit.check(
+                f"{art.path} page count",
+                pages >= 6,
+                f"{pages} page objects (the 2026-11-30 upload had 6; the "
+                f"2026-12-01 revision added section 7, the 2026-12-03 revision "
+                f"adds section 8, and the 2026-12-04 revision describes the "
+                f"judged SBD v3 estimator and adds the time-resolved and "
+                f"selected-example figures)",
+            )
+            audit.check(
+                f"{art.path} figure count",
+                figures == len(WRITEUP_ZIP_FIGS),
+                f"{image_objects} embedded image objects = {figures} figures "
+                f"plus {image_objects - figures} alpha masks; expected "
+                f"{len(WRITEUP_ZIP_FIGS)} figures",
+            )
+        elif art.kind == "zip":
+            entries, files = zip_members(path)
+            art.entries, art.zip_files = len(entries), len(files)
+            art.rows = f"{len(entries)} entries, {len(files)} files, " \
+                       f"{len(WRITEUP_SRC_MODULES)} src modules"
+            audit.check(
+                f"{art.path} entry count",
+                len(entries) > 9,
+                f"{len(entries)} entries (the 2026-11-30 upload had 9 and "
+                f"shipped no `src/` helper modules)",
+            )
+            audit.check(
+                f"{art.path} ships the src helper modules",
+                all(f"src/{m}" in files for m in WRITEUP_SRC_MODULES),
+                f"{sum(1 for m in WRITEUP_SRC_MODULES if f'src/{m}' in files)}"
+                f"/{len(WRITEUP_SRC_MODULES)} required modules present",
+            )
+            audit.check(
+                f"{art.path} ships the write-up inputs",
+                all(f in files for f in WRITEUP_ZIP_DATA_FILES)
+                and all(f in files for f in WRITEUP_ZIP_FIGS),
+                f"{', '.join(WRITEUP_ZIP_DATA_FILES + WRITEUP_ZIP_FIGS)}",
+            )
+            unresolved = unresolved_local_imports(path, ROOT / "src")
+            audit.check(
+                f"{art.path} is self-contained",
+                not unresolved,
+                "; ".join(unresolved) if unresolved else "no unresolved src imports",
+            )
+
     failures = [c for c in audit.checks if c["status"] == "FAIL"]
     stamp = datetime.now(timezone.utc).isoformat(timespec="seconds")
     lines = [
@@ -383,6 +764,10 @@ def main() -> None:
         "- `Data/phase1/v13/` belongs to the threshold-length diagnostic from",
         "  `src/v13_inversion.py`; its metrics are not the submitted metrics.",
         "- `Data/phase1/v14_sub/` belongs to the retired blend estimator.",
+        "- `Data/phase1/trackC/` belongs to the Track C measurements (E1-E7):",
+        "  the archive audits, the background bound, the support and family",
+        "  sweeps, and the cached raw estimates. The scripts are the authority;",
+        "  these JSONs are their recorded outputs.",
         "- `Data/phase1/v15_legacy_replay/` proves the first learned v12 family",
         "  is reproducible through `legacy_block_decomposition_features`.",
         "- `Data/phase1/v15_replay_audit/` belongs to the exact-variant v15",

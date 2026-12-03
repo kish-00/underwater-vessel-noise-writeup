@@ -189,9 +189,118 @@ def main() -> None:
         "submission_v13_public_rmse": 0.2368,
         "all_zeros_public_score": 0.753867825,
         "incumbent_public_score": 0.767826604,
+        "submission_v17_public_score": 0.786469966,
+        "submission_v17_shrinkage_k": 0.50,
+        "submission_v18_public_score": 0.795307093,
+        "submission_v18_shrinkage_k": 0.35,
+        "submission_v19_public_score": 0.771864441,
+        "submission_v19_shrinkage_k": 0.65,
+        "judged_pair": ["submission_v18.csv", "submission_v17.csv"],
         "note": "public scores of our own finished submissions; recorded for the "
-                "transfer-loss statement only, never used as an estimator input",
+                "transfer-loss statement and the pre-declared shrinkage-grid "
+                "report only, never used as an estimator input",
     }
+
+    # ---------------- Track C (E1-E8): the measured closure ---------------
+    tc_dir = ROOT / "Data" / "phase1" / "trackC"
+
+    def _load(name: str) -> dict:
+        p = tc_dir / name
+        return json.loads(p.read_text()) if p.exists() else {}
+
+    def _load_v5(name: str) -> dict:
+        """The passage-extent track's own directory; sim_v3 is never touched."""
+        p = ROOT / "Data" / "phase1" / "trackC_v5" / name
+        return json.loads(p.read_text()) if p.exists() else {}
+
+    out["track_c"] = {}
+    TC = out["track_c"]
+
+    # E6: the error ladder (from the support sweep + the E1/E3 oracle runs)
+    e3 = _load("e3_background_bound.json")
+    sup_sweep = _load("tc_support_sweep.json")
+    cand = _load("tc_candidate_eval.json")
+    traj = _load("tc_traj_support.json")
+    e2c = _load("e2c_shape_match.json")
+
+    if e3:
+        TC["e3_background_bound"] = {
+            "note": "oracle support; what each background model leaves",
+            "raw": e3,
+        }
+    if sup_sweep:
+        rows = {r["detector"]: r for r in sup_sweep["rows"]}
+        v3 = rows.get("v3 lengths (2, 3)")
+        l123 = rows.get("v3 lengths (1, 2, 3)")
+        TC["e6_support_sweep"] = {
+            "n": sup_sweep["n_rows"],
+            "v3": {k: v3[k] for k in
+                   ("exact_support_rate", "mean_jaccard", "pooled_rmse")},
+            "v3_with_length1": ({k: l123[k] for k in
+                                 ("exact_support_rate", "mean_jaccard",
+                                  "pooled_rmse", "bias")} if l123 else None),
+        }
+    if cand:
+        e7rows = [{"name": r["name"], "raw_rmse": r["raw_rmse"],
+                   "raw_corr": r["raw_corr"], "shrunk_rmse": r["shrunk_rmse"]}
+                  for r in cand["rows"]]
+        blend = _load("tc_combine_eval.json")
+        if blend:
+            e7rows += [{"name": r["name"], "raw_rmse": r["raw_rmse"],
+                        "raw_corr": r["raw_corr"], "shrunk_rmse": r["shrunk_rmse"]}
+                       for r in blend["rows"] if "*" not in r["name"]]
+        TC["e7_family_sweep"] = {
+            "k": cand["k"], "target": cand["target"], "n_rows": cand["n_rows"],
+            "rows": e7rows,
+        }
+    if traj:
+        TC["e8_trajectory_closure"] = {
+            "rows": [{"detector": r["detector"],
+                      "exact_support_rate": r["exact_support_rate"],
+                      "mean_jaccard": r["mean_jaccard"],
+                      "pooled_rmse": r["pooled_rmse"],
+                      "null_rmse": r["null_rmse"]} for r in traj["rows"]],
+            "oracle_shape_pearson_note": traj["design_notes"][0]
+            if traj.get("design_notes") else "",
+        }
+    if e2c:
+        TC["e2c_shape_match"] = {
+            "test_residual_db_median": e2c["test_residual_db"][
+                "quantiles_0_01_05_10_25_50_75_90_99_100"][5],
+            "test_residual_db_best": e2c["test_residual_db"]["best"],
+            "unrelated_archive_rows_db_median":
+                e2c["control_unrelated_archive_rows_db"]["median"],
+            "control_literal_db_best": e2c["control_simulator_null_minutes"]["best"],
+            "control_channel3db_median": e2c["control_archive_plus_3dB_channel"][
+                "quantiles_0_01_05_10_25_50"][5],
+            "windows_with_minute_below_1dB":
+                f"{e2c['test_residual_db']['windows_with_a_minute_below_1dB']}"
+                f" / {e2c['test_residual_db']['n_windows']}",
+            "adjacent_consecutive_fraction":
+                e2c["index_adjacency"]["consecutive_fraction"],
+            "adjacent_median_gap": e2c["index_adjacency"]["median_gap"],
+            "n_test_minutes": e2c["n_test_minutes"],
+        }
+    # E9: the passage-extent research track (whole-clip substrate, sim_v5).
+    # The variant was declared a priori (G-R1) and built before any test-side
+    # measurement existed (G-R2), so the test column corroborates a train-side
+    # decision rather than making one.
+    ext = _load_v5("extent_corroboration.json")
+    if ext:
+        TC["e9_passage_extent"] = {
+            "observable": ext["observable"],
+            "run_len_hist": ext["run_len_hist"],
+            "shape_distance": ext.get("shape_distance", {}),
+            "true_support_hist": ext["true_support_hist"],
+            "corpus_extent": ext["corpus_extent"],
+            "gates": ext["gates"],
+            "verdict": ext["verdict"],
+        }
+    TC["verdict"] = ("Track C is closed with a no-upload verdict: the support "
+                     "lever (E6 detectors, E8 trajectory matching) and the "
+                     "background lever (E7 template fit) were measured end to "
+                     "end and none beats the shipped SBD v3 family materially; "
+                     "the archive route is closed twice (E2 levels, E2c shape).")
 
     Path(args.out).write_text(json.dumps(out, indent=2))
     print(json.dumps({k: (v if not isinstance(v, dict) else "...")

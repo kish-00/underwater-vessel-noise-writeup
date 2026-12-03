@@ -1,3 +1,12 @@
+# Pinned, known-good environment for the Underwater Vessel Noise submission.
+#
+# These are the exact versions the audited artifacts were produced with
+# (submission_v13 / v14 / v17 regenerate bit-for-bit under them), so do not
+# upgrade any of them before the competition closes on 2026-12-13. The same
+# pins ship in the public write-up repository,
+# https://github.com/kish-00/underwater-vessel-noise-writeup
+#
+# Verified with Python 3.14.4.
 numpy==2.3.5
 pandas==3.1.1
 scipy==1.18.1
@@ -5,3 +14,7 @@ scikit-learn==1.9.1
 xgboost==3.4.1
 matplotlib==3.11.2
 reportlab==5.1.2
+
+# --- development only (not needed to reproduce any submission) ---------------
+# pytest==9.0.2
+# ruff  (not installed at the time of the 2026-12-03 audit; see pyproject.toml)

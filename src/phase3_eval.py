@@ -50,13 +50,18 @@ def rmse(a, b):
 
 def load_sim(sim: str):
     d = load_parts(Path(sim))
-    strata = np.array(["core"] * d["share_observed"].shape[0])
+    # Build from a Python list, not from a fixed-width literal: a pre-sized
+    # '<U4' array silently truncates "stress" to "stre" and "ambient_ref" to
+    # "ambi", which made those two strata unreportable (eval.json used to show
+    # stress = NaN because `strata == "stress"` was never true).
+    strata = ["core"] * d["share_observed"].shape[0]
     for p in sorted(Path(sim).glob("part_*.jsonl")):
         rows = [json.loads(l) for l in p.read_text().splitlines() if l.strip()]
         base = int(p.stem.split("_")[1]) * len(rows)
         for i, r in enumerate(rows):
             if base + i < len(strata):
                 strata[base + i] = r.get("stratum", "core")
+    strata = np.array(strata, dtype=object)
     return (d["X_obs"].astype(np.float64), d["mask"], d["share_observed"],
             strata, d["support"], d["V_lin"].astype(np.float64))
 

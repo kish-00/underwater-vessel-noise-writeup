@@ -21,8 +21,21 @@ manifest is deterministic and contains no generation timestamp.
 | `Data/phase1/v15_legacy_replay/correctness_check.json` | recovered legacy v12 feature replay output | expected to report MATCH for the first learned v12 family | - | src/build_v15_submission.py --feature-variant legacy --transform none --feature-replay Data/phase1/v12_block/features.npz | features from 20261129; models from Data/phase1/v12_final | - | 577 bytes |
 | `Data/phase1/v15_replay_audit/correctness_check.json` | current exact-variant reproducibility guard output | expected to report VALUE_MISMATCH for the v12_final_exact cache | - | src/build_v15_submission.py --transform floor25 --feature-replay ... | - | - | 318 bytes |
 | `Data/phase1/v12_final_exact/results.json` | retired v12 'exact' feature family result | RETIRED 2026-12-01 (decision recorded): feature builder not recoverable, 480/681 holdout columns differ on replay, cited by no submission or write-up number | - | none - ad-hoc builder, not in src/ | - | - | 4,269 bytes |
-| `writeup_underwater_vessel_noise.pdf` | research write-up deliverable | built and validated | - | src/writeup_pdf.py (numbers from src/writeup_analysis.py) | 20261201 in Data/phase1/writeup/numbers.json | 6 pages, 4 figures | 218,301 bytes |
-| `writeup_code.zip` | write-up code deliverable | built and validated | - | packaging step recorded in R6_RUNLOG.md | - | 9 entries | 213,618 bytes |
+| `submission_v18.csv` | pre-declared shrinkage grid member (k=0.35) | built and pre-registered under decision D9; not yet uploaded at the time of the 2026-12-03 audit. Regenerates bit-for-bit from src/. | - | src/phase3_submit.py --k 0.35 | 20261201 (covariance) / simulator 20261129 | 1,500 test | 96,066 bytes |
+| `submission_v19.csv` | pre-declared shrinkage grid member (k=0.65) | uploaded; public 0.771864441, below v17's 0.786469966. Regenerates bit-for-bit from src/. | 0.771864441 | src/phase3_submit.py --k 0.65 | 20261201 (covariance) / simulator 20261129 | 1,500 test | 96,073 bytes |
+| `submission_v20.csv` | pre-declared shrinkage grid member (k=0.50, target 0.2563) | built under decision D9; target is the simulator's own positive-class mean. Not uploaded at the 2026-12-03 audit. | - | src/phase3_submit.py --k 0.50 --prior-mean 0.2563 | 20261201 (covariance) / simulator 20261129 | 1,500 test | 95,891 bytes |
+| `submission_v21.csv` | Track C candidate: SBD v3 support + local-linear background + VTUAD template fit (free channel), shrunk | built 2026-12-03 and NOT uploaded: the simulator gain over v18's family is marginal (raw pooled 0.1472 -> 0.1443, corr 0.790 -> 0.794) against the pre-declared <= ~0.09 upload gate, and the measured 1.7-2x simulator->test transfer factor predicts a public move inside the noise band. Regenerates from src/. | - | src/tc_submit.py --channel free --k 0.35 --write | simulator 20261129 (shrinkage calibration) | 1,500 test | 96,045 bytes |
+| `Data/phase1/trackC/tc_candidate_eval.json` | E7 end-to-end family comparison (2,200 sim rows, k=0.35 map) | measured 2026-12-03; source of the E7 table in R6_RUNLOG.md | - | src/tc_candidate_eval.py | 20261129 | 2,200 simulator (1,600 positive + 600 null) | 2,601 bytes |
+| `Data/phase1/trackC/tc_combine_eval.json` | E7 blend sweep of cached raw estimates | measured 2026-12-03; no blend beats either family alone | - | src/tc_combine_eval.py | 20261129 | - | 10,528 bytes |
+| `Data/phase1/trackC/tc_support_sweep.json` | E6 support-detector length-set sweep (800 sim positives) | measured 2026-12-03; source of the E6 detector table | - | src/tc_support_sweep.py | 20261129 | 800 simulator positives | 5,384 bytes |
+| `Data/phase1/trackC/tc_support_eval.json` | E6 GLRT/rank-one support detector evaluation (250 rows) | measured 2026-12-03; loses to SBD v3 by a factor ~1.7 | - | src/tc_support_eval.py | 20261129 | 250 simulator positives | 2,684 bytes |
+| `Data/phase1/trackC/tc_traj_support.json` | E8 trajectory-matched support detection (the last lever) | measured 2026-12-03; CLOSED: no trajectory detector beats SBD v3 on share RMSE (best 0.1911 vs 0.1138 positive; exact 0.022 vs 0.301) - the support lever is exhausted, Track C takes a no-upload verdict and the judged pair stays v18 + v17 (D11) | - | src/tc_traj_support.py | 20261129 | 800 simulator positives + 200 nulls | 3,333 bytes |
+| `Data/phase1/trackC_v5/extent_corroboration.json` | E9 passage-extent research track: run-length observable and gate arithmetic for the whole-clip substrate | measured 2026-12-04; NEGATIVE RESULT: the passage-extent hypothesis is rejected as the explanation of the simulator-to-test transfer gap, and the pre-declared upload gate G1 fails, so no candidate file was built and nothing was uploaded | - | src/tc_extent_corroboration.py | sim_v3 20261129 / sim_v5 20261204 | 1,500 test (descriptive) + 1,600 + 1,600 simulator positives | 3,479 bytes |
+| `Data/phase1/trackC_v5/tc_candidate_eval.json` | E9 end-to-end family comparison on the whole-clip substrate | measured 2026-12-04; no family clears the pre-declared gate | - | src/tc_candidate_eval.py --sim Data/phase1/sim_v5 | 20261204 | 2,200 simulator (1,600 positive + 600 null) | 2,605 bytes |
+| `Data/phase1/trackC_v5/tc_support_sweep.json` | E9 support-detector sweep on the whole-clip substrate | measured 2026-12-04; the shipped rule is still the best | - | src/tc_support_sweep.py --sim Data/phase1/sim_v5 | 20261204 | 2,200 simulator rows | 5,587 bytes |
+| `Data/phase1/trackC/tc_raw_cache.npz` | cached raw per-window estimates for the blend sweep | input to tc_combine_eval.py; regenerable | - | src/tc_raw_cache.py | 20261129 | 2,200 simulator windows | 114,423 bytes |
+| `writeup_underwater_vessel_noise.pdf` | research write-up deliverable | built and validated | - | src/writeup_pdf.py (numbers from src/writeup_analysis.py) | 20261201 in Data/phase1/writeup/numbers.json | 10 pages, 6 figures | 384,056 bytes |
+| `writeup_code.zip` | write-up code deliverable | built and validated | - | src/package_writeup.py | byte-deterministic: fixed 2026-12-01 member timestamps | 31 entries, 29 files, 17 src modules | 465,008 bytes |
 
 ## Hashes
 
@@ -38,8 +51,21 @@ manifest is deterministic and contains no generation timestamp.
 | `Data/phase1/v15_legacy_replay/correctness_check.json` | `e6ed5ddd8ec4b9ed6ef56174346abb9f` | `f856992764b06f5df4402bda4d2f9546eb2e6e64a0d1aabfe1841f1e2e37589b` |
 | `Data/phase1/v15_replay_audit/correctness_check.json` | `e145f23f2233fe45cd3dad1ed8f85846` | `fce9c1bfe84ac99607d25856bc1bc26c3d121c64f64d3929828e95c566f3a080` |
 | `Data/phase1/v12_final_exact/results.json` | `b06dcb82c83bc208c6e0e60f320ff2c3` | `e2dc3c0b141aa5e9dae0250eb3d14e1a7acb48107b58eba40be5f637b922eb5c` |
-| `writeup_underwater_vessel_noise.pdf` | `67f1b41c4b7bd9f9bdeec79e75aa679c` | `5d3242e51c78595910d77c672122de57e789b029ce78a4abf95ec2f314854254` |
-| `writeup_code.zip` | `059df79a1a75495f3af68e026aa6df6d` | `1547dea8d88e9f8ef9e7b0e27200dbaf5484f0caea2f2e126f0bb07878fa6ef7` |
+| `submission_v18.csv` | `e2b2850b5589223fbdfda6f066b8f6c6` | `617b6b06606a445d758e91b0c8035762f7d32b8d93d02c9e160720b5fa15c81d` |
+| `submission_v19.csv` | `95c0022518d3dab24e52198cbcd5d0b3` | `b5e399ea51f2dc79a5bf559dba930a84c5286f39ac942336c6a966bf5a982a80` |
+| `submission_v20.csv` | `6639c31f604ae24d33e9c3de65d09903` | `bfe890b8af89e35f3fcb71ea482dc8497c0b3e1dfe9eb7a7404dcb8986097a59` |
+| `submission_v21.csv` | `6b4ff59fb5933d29bf4c1446b2dc739b` | `08b955548bb87229999b41cd49464bc298ec0512cdf35c4c117b7445cac013e5` |
+| `Data/phase1/trackC/tc_candidate_eval.json` | `2708a83c27e4322194b46a7a44e3d87a` | `84ce291f6225b813bca7361d2852af2ac53da728025bdb6ece1a935136161932` |
+| `Data/phase1/trackC/tc_combine_eval.json` | `803140275cfc575b2369dc47dfa23d77` | `9b90750e4888e1975485301ce652426a92b25ff9fd998431ac5aece4343f7b99` |
+| `Data/phase1/trackC/tc_support_sweep.json` | `1866b0a9efe6eb6122be4dec6595ef16` | `415fe7f21cc5fea6d3ed239c7b33054395f2b2a7497a589e60d9c022c527a77c` |
+| `Data/phase1/trackC/tc_support_eval.json` | `df8a57d9c17de793fa3107208d18622a` | `5b33a5f7ba9e364064c576db65ce481272e128e9d7d107cf53f73a12c6eb9461` |
+| `Data/phase1/trackC/tc_traj_support.json` | `67d52cfdb2631804c82f1aad51884b89` | `f40c5b53f34fa2834b2818acdf4f0c91d93d4cb23156e7d3751bc7ab6ff8b922` |
+| `Data/phase1/trackC_v5/extent_corroboration.json` | `522b94a6f7206da313645d24300cf3de` | `db9758db2ce30d59b4c5dbe13870869178c34b3ab228747e7c49f13e5d0ae5b3` |
+| `Data/phase1/trackC_v5/tc_candidate_eval.json` | `80a74e62fcbf9975b1f845685d1c8a80` | `d3d81ad2ba56ac4927331d6e4411780e1dfcd1f15f25964a45b013bb6d9c4d66` |
+| `Data/phase1/trackC_v5/tc_support_sweep.json` | `ebce092bc1240fd133f50475c8f5df74` | `27c917117ffce708c255b57c691d18c7d4b8190598f6b8098564146359efa2cf` |
+| `Data/phase1/trackC/tc_raw_cache.npz` | `c703ba8e91639b1485bcc0677958035a` | `a83eb20e146317542b7dce09d3cc60cecdbc74ce9a767e652fa5e4fb1dcdd3d9` |
+| `writeup_underwater_vessel_noise.pdf` | `3da3c74e0c287488396139ef1f2cdcbb` | `f418904a5fcc8aacd75162a9b7260902862c68023e696bc4ff84424749fe99ed` |
+| `writeup_code.zip` | `c9946b5295d0bcabc602db52fb4d2dbb` | `5a8a946d65a9c30c40adfd47449550b1582d72a355c4c22a3d0f617bc5026a09` |
 
 ## Audit checks
 
@@ -49,8 +75,10 @@ manifest is deterministic and contains no generation timestamp.
 | submission.csv md5 | PASS | expected ea111b2e2edc4bb3811b2d460b6d45da, found ea111b2e2edc4bb3811b2d460b6d45da |
 | submission.csv format | PASS | VALIDATION PASSED |
 | submission_v13.csv exists | PASS | 94052 bytes |
+| submission_v13.csv md5 | PASS | expected 1d69e6cd7e50e791b2fbea6b886d6993, found 1d69e6cd7e50e791b2fbea6b886d6993 |
 | submission_v13.csv format | PASS | VALIDATION PASSED |
 | submission_v14.csv exists | PASS | 95144 bytes |
+| submission_v14.csv md5 | PASS | expected 8cd492d10cdd477fb4837c1d58555828, found 8cd492d10cdd477fb4837c1d58555828 |
 | submission_v14.csv format | PASS | VALIDATION PASSED |
 | submission_v17.csv exists | PASS | 96062 bytes |
 | submission_v17.csv md5 | PASS | expected f4dc462df018e9182cecc09bf0157fe1, found f4dc462df018e9182cecc09bf0157fe1 |
@@ -62,11 +90,39 @@ manifest is deterministic and contains no generation timestamp.
 | Data/phase1/v15_legacy_replay/correctness_check.json exists | PASS | 577 bytes |
 | Data/phase1/v15_replay_audit/correctness_check.json exists | PASS | 318 bytes |
 | Data/phase1/v12_final_exact/results.json exists | PASS | 4269 bytes |
-| writeup_underwater_vessel_noise.pdf exists | PASS | 218301 bytes |
-| writeup_code.zip exists | PASS | 213618 bytes |
+| submission_v18.csv exists | PASS | 96066 bytes |
+| submission_v18.csv md5 | PASS | expected e2b2850b5589223fbdfda6f066b8f6c6, found e2b2850b5589223fbdfda6f066b8f6c6 |
+| submission_v18.csv format | PASS | VALIDATION PASSED |
+| submission_v19.csv exists | PASS | 96073 bytes |
+| submission_v19.csv md5 | PASS | expected 95c0022518d3dab24e52198cbcd5d0b3, found 95c0022518d3dab24e52198cbcd5d0b3 |
+| submission_v19.csv format | PASS | VALIDATION PASSED |
+| submission_v20.csv exists | PASS | 95891 bytes |
+| submission_v20.csv md5 | PASS | expected 6639c31f604ae24d33e9c3de65d09903, found 6639c31f604ae24d33e9c3de65d09903 |
+| submission_v20.csv format | PASS | VALIDATION PASSED |
+| submission_v21.csv exists | PASS | 96045 bytes |
+| submission_v21.csv md5 | PASS | expected 6b4ff59fb5933d29bf4c1446b2dc739b, found 6b4ff59fb5933d29bf4c1446b2dc739b |
+| submission_v21.csv format | PASS | VALIDATION PASSED |
+| Data/phase1/trackC/tc_candidate_eval.json exists | PASS | 2601 bytes |
+| Data/phase1/trackC/tc_combine_eval.json exists | PASS | 10528 bytes |
+| Data/phase1/trackC/tc_support_sweep.json exists | PASS | 5384 bytes |
+| Data/phase1/trackC/tc_support_eval.json exists | PASS | 2684 bytes |
+| Data/phase1/trackC/tc_traj_support.json exists | PASS | 3333 bytes |
+| Data/phase1/trackC_v5/extent_corroboration.json exists | PASS | 3479 bytes |
+| Data/phase1/trackC_v5/tc_candidate_eval.json exists | PASS | 2605 bytes |
+| Data/phase1/trackC_v5/tc_support_sweep.json exists | PASS | 5587 bytes |
+| Data/phase1/trackC/tc_raw_cache.npz exists | PASS | 114423 bytes |
+| writeup_underwater_vessel_noise.pdf exists | PASS | 384056 bytes |
+| writeup_code.zip exists | PASS | 465008 bytes |
+| writeup_code.zip md5 | PASS | expected c9946b5295d0bcabc602db52fb4d2dbb, found c9946b5295d0bcabc602db52fb4d2dbb |
 | v12 legacy feature replay | PASS | MATCH (0 columns differ) |
 | v12 legacy model replay | PASS | RMSE 0.10264556292689475 vs recorded 0.10264556297399699 |
 | v12 exact family feature replay | PASS | VALUE_MISMATCH (480 columns differ) — family RETIRED 2026-12-01: feature builder no longer recoverable from src/; 480/681 holdout feature columns mismatch on replay; family cited by no submission, evaluation, or write-up number |
+| writeup_underwater_vessel_noise.pdf page count | PASS | 10 page objects (the 2026-11-30 upload had 6; the 2026-12-01 revision added section 7, the 2026-12-03 revision adds section 8, and the 2026-12-04 revision describes the judged SBD v3 estimator and adds the time-resolved and selected-example figures) |
+| writeup_underwater_vessel_noise.pdf figure count | PASS | 12 embedded image objects = 6 figures plus 6 alpha masks; expected 6 figures |
+| writeup_code.zip entry count | PASS | 31 entries (the 2026-11-30 upload had 9 and shipped no `src/` helper modules) |
+| writeup_code.zip ships the src helper modules | PASS | 17/17 required modules present |
+| writeup_code.zip ships the write-up inputs | PASS | numbers.json, phase3_numbers.json, figs/fig1_transfer.png, figs/fig2_map.png, figs/fig3_baseline.png, figs/fig4_variability.png, figs/fig5_monthly.png, figs/fig6_examples.png |
+| writeup_code.zip is self-contained | PASS | no unresolved src imports |
 
 ## Authoritative path distinctions
 
@@ -75,6 +131,10 @@ manifest is deterministic and contains no generation timestamp.
 - `Data/phase1/v13/` belongs to the threshold-length diagnostic from
   `src/v13_inversion.py`; its metrics are not the submitted metrics.
 - `Data/phase1/v14_sub/` belongs to the retired blend estimator.
+- `Data/phase1/trackC/` belongs to the Track C measurements (E1-E7):
+  the archive audits, the background bound, the support and family
+  sweeps, and the cached raw estimates. The scripts are the authority;
+  these JSONs are their recorded outputs.
 - `Data/phase1/v15_legacy_replay/` proves the first learned v12 family
   is reproducible through `legacy_block_decomposition_features`.
 - `Data/phase1/v15_replay_audit/` belongs to the exact-variant v15
