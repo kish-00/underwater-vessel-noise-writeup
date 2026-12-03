@@ -563,7 +563,7 @@ def artifacts() -> list[Artifact]:
             seed="byte-deterministic: fixed 2026-12-01 member timestamps",
             critical=True,
             kind="zip",
-            expected_md5="c9946b5295d0bcabc602db52fb4d2dbb",
+            expected_md5="7ddcefe85277f0eb60d5238876209671",
             note=(
                 "Self-contained by construction: 17 `src/` helper modules, both "
                 "write-up scripts, `numbers.json`, `phase3_numbers.json`, the six "

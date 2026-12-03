@@ -1072,3 +1072,36 @@ a time-resolved activity figure (per-site share by month) and a selected-example
 figure (strong / weak / narrowband-interference / missing-data windows), plus a
 per-site **cluster bootstrap** over recorder-days in place of the naive
 window-level interval, and the band-contribution interpretability subsection.
+
+### Compliance fix in the same revision: two leaderboard-derived constants removed
+
+While auditing the revision against the plan's rule that the write-up must not
+publish "an inferred target mean or any other leaderboard-derived constant"
+(R3), two were found in the section 7 text and removed:
+
+1. **"its correlation with the real target is about 0.25"** - this number was
+   *implied* by fitting our own public scores, not measured on any data we hold.
+   Publishing it is leaderboard arithmetic by another name. Replaced with the
+   statement the same evidence supports directly: the simulator's 1.8x transfer
+   loss shows it overstates how well the per-window estimate tracks the target.
+2. **"Fitting our own published scores as a quadratic in k puts the minimum
+   near k = 0.22"** - the same prohibition (a parameter derived from the
+   leaderboard). The plan's `k* ~ 0.22` stays recorded here and **unused**;
+   the write-up now says only that the grid was pre-declared and that we
+   deliberately did not fit the weight to the scores.
+
+Both were in the 2026-12-03/04 draft of the write-up; neither appears in the
+final PDF. The public scores of our own finished submissions (0.795 / 0.786 /
+0.772) remain in the document - reporting the scores of files we built is
+permitted (`COMPLIANCE.md` §5) and is necessary for the reader to see why the
+two best were selected.
+
+### Final artifact state (2026-12-04)
+
+| artifact | state |
+|---|---|
+| `writeup_underwater_vessel_noise.pdf` | **10 pages, 6 figures**, md5 `516dddf2dcf1c8f80816f2af8d8bfb5c` |
+| `writeup_code.zip` | **31 entries, 17 `src/` modules**, md5 `7ddcefe85277f0eb60d5238876209671` |
+| `src/artifact_audit.py` | exits 0, **52 checks** |
+| pytest | unit tests + 12 new extent-observable tests exit 0; 5 golden md5 tests exit 0 |
+| public repo | `github.com/kish-00/underwater-vessel-noise-writeup`, verified anonymously |
