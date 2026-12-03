@@ -1,0 +1,50 @@
+[tool.ruff]
+# `src/` is a flat script collection: every file inserts its own directory on
+# sys.path and imports siblings by module name, which leaves module-level
+# imports after `sys.path.insert(...)` (E402) and forces broad exception
+# handlers in one-shot research scripts (BLE001). Both are intentional here and
+# already suppressed in the sources; this config makes the suppression exact
+# instead of relying on an absent config file.
+line-length = 100
+target-version = "py314"
+extend-exclude = [".ua", ".trash-*", "Data", "writeup_code.zip"]
+
+[tool.ruff.lint]
+select = [
+    "E",    # pycodestyle errors
+    "W",    # pycodestyle warnings
+    "F",    # pyflakes: unused imports and names, undefined references
+    "I",    # isort: import ordering
+    "B",    # flake8-bugbear: likely bugs (excluding BLE001 below)
+    "UP",   # pyupgrade
+]
+ignore = [
+    "E402",    # module level import not at top of file - required by the flat layout
+    "E501",    # long lines - prose docstrings and long CLI argument lists
+    "BLE001",  # blind except Exception - deliberate in diagnostic scripts
+    "B008",    # function call in default argument - used in argparse-free helpers
+    "I001",    # unsorted imports - the flat layout puts local sibling imports after
+                # `sys.path.insert`, so isort's single-block ordering is wrong here
+    "E741",    # ambiguous name `l` - used throughout as "band index" (L is the
+                # 15-minute x 25-band level matrix); renaming it would obscure the
+                # code's meaning and churn every shipped module
+    "B905",    # zip() without strict= - the archives here are known-length pairs
+                # built by the same process, and strict= would change behaviour
+                # on the deliberately ragged zips
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Research diagnostics are run once and print; unused locals and re-bindings are
+# part of iterating in a notebook-style script. Their statements also stay on
+# one line so the file reads as a transcript of what was run.
+"src/diag_*.py" = ["F841", "B023", "E702", "B007"]
+"src/phase1_*.py" = ["F841", "B023"]
+"src/explore_sa.py" = ["F841", "B023"]
+"src/match_test_to_sa.py" = ["F841", "B023"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+# Tests that rebuild submissions compare md5s against ARTIFACTS.md and write
+# nothing into the repository; they run in place rather than a tmp dir so the
+# relative `Data/` paths resolve.

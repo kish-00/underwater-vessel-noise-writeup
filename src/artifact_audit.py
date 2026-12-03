@@ -266,7 +266,32 @@ def relative(path: Path) -> str:
         return path.resolve().as_posix()
 
 
+def load_pins() -> dict[str, str]:
+    """Read the expected md5s of the write-up deliverables.
+
+    These pins live in `artifact_pins.json` at the repository root rather than
+    in this file, because this file is shipped inside `writeup_code.zip`. A pin
+    inside the package it pins is circular - changing the pin changes the
+    package, which changes the hash the pin has to match - so the pin would
+    always be one rebuild stale. The file is not part of the zip payload, so
+    the recorded hash is always exactly the delivered file's hash.
+
+    A reviewer who extracts the zip on its own has no `artifact_pins.json`; the
+    md5 checks are then skipped (an artifact with no expected hash is not
+    checked) and every structural check still runs.
+    """
+    path = ROOT / "artifact_pins.json"
+    if not path.exists():
+        return {}
+    try:
+        data = json.loads(path.read_text())
+    except json.JSONDecodeError:
+        return {}
+    return {k: str(v).lower() for k, v in data.items() if not k.startswith("_")}
+
+
 def artifacts() -> list[Artifact]:
+    pins = load_pins()
     return [
         Artifact(
             path="submission.csv",
@@ -582,7 +607,7 @@ def artifacts() -> list[Artifact]:
             seed="20261201 in Data/phase1/writeup/numbers.json",
             critical=True,
             kind="pdf",
-            expected_md5="daa804138d834a93ff5c6c83e4707fee",
+            expected_md5=pins.get("writeup_underwater_vessel_noise.pdf", ""),
             note=(
                 "The PDF uploaded to Tally on 2026-11-30 was md5 "
                 "67f1b41c4b7bd9f9bdeec79e75aa679c (6 pages, commit d886387). "
@@ -611,7 +636,7 @@ def artifacts() -> list[Artifact]:
             seed="byte-deterministic: fixed 2026-12-01 member timestamps",
             critical=True,
             kind="zip",
-            expected_md5="a24ac87b4b1748cd664500e6eeb127b5",
+            expected_md5=pins.get("writeup_code.zip", ""),
             note=(
                 "Self-contained by construction: 17 `src/` helper modules, both "
                 "write-up scripts, `numbers.json`, `phase3_numbers.json`, the six "

@@ -35,7 +35,7 @@ manifest is deterministic and contains no generation timestamp.
 | `Data/phase1/trackC_v5/tc_support_sweep.json` | E9 support-detector sweep on the whole-clip substrate | measured 2026-12-04; the shipped rule is still the best | - | src/tc_support_sweep.py --sim Data/phase1/sim_v5 | 20261204 | 2,200 simulator rows | 5,587 bytes |
 | `Data/phase1/trackC/tc_raw_cache.npz` | cached raw per-window estimates for the blend sweep | input to tc_combine_eval.py; regenerable | - | src/tc_raw_cache.py | 20261129 | 2,200 simulator windows | 114,423 bytes |
 | `writeup_underwater_vessel_noise.pdf` | research write-up deliverable | built and validated | - | src/writeup_pdf.py (numbers from src/writeup_analysis.py) | 20261201 in Data/phase1/writeup/numbers.json | 10 pages, 6 figures | 384,056 bytes |
-| `writeup_code.zip` | write-up code deliverable | built and validated | - | src/package_writeup.py | byte-deterministic: fixed 2026-12-01 member timestamps | 31 entries, 29 files, 17 src modules | 466,230 bytes |
+| `writeup_code.zip` | write-up code deliverable | built and validated | - | src/package_writeup.py | byte-deterministic: fixed 2026-12-01 member timestamps | 31 entries, 29 files, 17 src modules | 467,039 bytes |
 
 ## Hashes
 
@@ -65,7 +65,7 @@ manifest is deterministic and contains no generation timestamp.
 | `Data/phase1/trackC_v5/tc_support_sweep.json` | `ebce092bc1240fd133f50475c8f5df74` | `27c917117ffce708c255b57c691d18c7d4b8190598f6b8098564146359efa2cf` |
 | `Data/phase1/trackC/tc_raw_cache.npz` | `c703ba8e91639b1485bcc0677958035a` | `a83eb20e146317542b7dce09d3cc60cecdbc74ce9a767e652fa5e4fb1dcdd3d9` |
 | `writeup_underwater_vessel_noise.pdf` | `daa804138d834a93ff5c6c83e4707fee` | `e04f9fa8d56e399946ec3b85394e32f334bcf6ab092f4a21982e36a84dccbe20` |
-| `writeup_code.zip` | `a24ac87b4b1748cd664500e6eeb127b5` | `913944942a779ed4ca40946dede636bf53c4cf03aee28768a119b13015a3383e` |
+| `writeup_code.zip` | `4665e342897b95fa463d369c8099885a` | `956a70ca99febbad9c997f8bce3aa235abc1393ddcd571ce489c7257ae0a3b14` |
 
 ## Audit checks
 
@@ -113,8 +113,8 @@ manifest is deterministic and contains no generation timestamp.
 | Data/phase1/trackC/tc_raw_cache.npz exists | PASS | 114423 bytes |
 | writeup_underwater_vessel_noise.pdf exists | PASS | 384056 bytes |
 | writeup_underwater_vessel_noise.pdf md5 | PASS | expected daa804138d834a93ff5c6c83e4707fee, found daa804138d834a93ff5c6c83e4707fee |
-| writeup_code.zip exists | PASS | 466230 bytes |
-| writeup_code.zip md5 | PASS | expected a24ac87b4b1748cd664500e6eeb127b5, found a24ac87b4b1748cd664500e6eeb127b5 |
+| writeup_code.zip exists | PASS | 467039 bytes |
+| writeup_code.zip md5 | PASS | expected 4665e342897b95fa463d369c8099885a, found 4665e342897b95fa463d369c8099885a |
 | v12 legacy feature replay | PASS | MATCH (0 columns differ) |
 | v12 legacy model replay | PASS | RMSE 0.10264556292689475 vs recorded 0.10264556297399699 |
 | v12 exact family feature replay | PASS | VALUE_MISMATCH (480 columns differ) — family RETIRED 2026-12-01: feature builder no longer recoverable from src/; 480/681 holdout feature columns mismatch on replay; family cited by no submission, evaluation, or write-up number |

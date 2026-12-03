@@ -2,6 +2,37 @@
 
 Reproduces every number and figure in `writeup_underwater_vessel_noise.pdf`.
 
+## Verifying the delivered files without running the analysis
+
+The two deliverables are byte-reproducible, so a reviewer can check them
+immediately, from this repository alone:
+
+```
+python3 src/artifact_audit.py --out-md /tmp/ARTIFACTS.md   # 54 checks
+```
+
+It verifies that the PDF and the ZIP match the hashes in `artifact_pins.json`,
+that the PDF has 10 pages and 6 figures, that the ZIP carries all 17 helper
+modules and all six figures with no unresolved imports, and that the PDF
+**rebuilds byte-identically** from the shipped numbers and figures:
+
+```
+python3 src/writeup_pdf.py --numbers numbers.json --phase3-num phase3_numbers.json \
+    --figs figs --out rebuilt.pdf     # identical bytes to the delivered PDF
+```
+
+The pins live in `artifact_pins.json` rather than inside `src/artifact_audit.py`
+because that script is itself shipped inside the ZIP: a pin written into a file
+that is inside the package it pins is circular and would always be one rebuild
+stale.
+
+The ZIP can be rebuilt too, if `src/package_writeup.py` is present in the
+checkout:
+
+```
+python3 src/package_writeup.py --out rebuilt.zip   # identical bytes to the delivered ZIP
+```
+
 ## Commands (from the repository root)
 
 ```
@@ -16,6 +47,9 @@ python3 src/writeup_pdf.py --out writeup_underwater_vessel_noise.pdf
 `writeup_pdf.py` reads only `numbers.json`, `phase3_numbers.json` and the six
 PNGs, so the PDF can be regenerated without re-running the analysis:
 `python3 src/writeup_pdf.py --numbers numbers.json --phase3-num phase3_numbers.json --figs figs --out out.pdf`.
+
+It runs ReportLab in its invariant mode, so two builds of the same inputs are
+byte-identical rather than merely text-identical.
 
 ## Inputs
 

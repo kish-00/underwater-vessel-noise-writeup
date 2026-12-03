@@ -1,0 +1,22 @@
+{
+  "_comment": [
+    "Expected md5 hashes for the write-up deliverables.",
+    "",
+    "These two hashes live here rather than in `src/artifact_audit.py` because",
+    "`src/artifact_audit.py` is itself shipped inside `writeup_code.zip`. A pin",
+    "written into a file that is inside the package it pins is circular:",
+    "changing the pin changes the package, which changes the hash the pin has",
+    "to match. The pin would always be one rebuild stale. Keeping the pins in",
+    "this file, which is NOT part of the zip payload, breaks the cycle, so the",
+    "recorded hash is always exactly the delivered file's hash - in this",
+    "repository and in the public write-up repository.",
+    "",
+    "`src/artifact_audit.py` reads this file when it is present. A reviewer who",
+    "extracts `writeup_code.zip` on its own will not have it, and the audit",
+    "will report the md5 checks as unavailable rather than wrong; the",
+    "structural checks (entry count, module closure, figure list, byte-identical",
+    "PDF rebuild) all still run."
+  ],
+  "writeup_underwater_vessel_noise.pdf": "daa804138d834a93ff5c6c83e4707fee",
+  "writeup_code.zip": "4665e342897b95fa463d369c8099885a"
+}
