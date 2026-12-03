@@ -212,7 +212,6 @@ def main():
     print(f"sites: {len(sites)} present; missing from code list: {sorted(missing)}",
           flush=True)
 
-    rng = np.random.default_rng(args.seed)
     rows_by_site = {}
     wins_by_site = {}
     coverage = {}
@@ -474,7 +473,8 @@ def main():
     ax.errorbar(lons, lats, xerr=None, yerr=None, fmt="none")
     cb = fig.colorbar(sc, ax=ax, fraction=.04, pad=.02)
     cb.set_label("mean inferred added-passage share", fontsize=7.5)
-    ax.set_xlabel("longitude"); ax.set_ylabel("latitude")
+    ax.set_xlabel("longitude")
+    ax.set_ylabel("latitude")
     ax.set_title("Relative vessel-acoustic activity by site\n"
                  "(bootstrap 95% CI in caption; schematic coastline)", fontsize=9)
     fig.tight_layout()

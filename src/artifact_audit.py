@@ -14,10 +14,12 @@ import argparse
 import hashlib
 import json
 import re
+import subprocess
 import sys
+import tempfile
 import zipfile
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 from pathlib import Path
 
 import numpy as np
@@ -162,6 +164,47 @@ def pdf_image_count(path: Path) -> int:
     """Count embedded raster images (figures)."""
     raw = path.read_bytes()
     return len(re.findall(rb"/Subtype\s*/Image", raw))
+
+
+def pdf_rebuilds_identically(pdf_path: Path) -> tuple[bool, str]:
+    """Regenerate the write-up PDF from the repository's own inputs.
+
+    The delivered document must be reproducible byte-for-byte from the shipped
+    numbers and figures, exactly as the submission files are. `writeup_pdf.py`
+    runs ReportLab in its invariant mode, so two runs over the same inputs
+    produce the same bytes; this check proves that the delivered file is one
+    of those runs rather than a hand-edited or stale build.
+
+    Returns (ok, detail). A missing input is reported as a failure with the
+    reason, never silently skipped.
+    """
+    numbers = ROOT / "Data" / "phase1" / "writeup" / "numbers.json"
+    phase3 = ROOT / "Data" / "phase1" / "phase3" / "writeup_numbers.json"
+    figs = ROOT / "Data" / "phase1" / "writeup" / "figs"
+    script = ROOT / "src" / "writeup_pdf.py"
+    missing = [p for p in (numbers, phase3, script) if not p.exists()]
+    if missing or not figs.is_dir():
+        absent = ", ".join(str(p.relative_to(ROOT)) for p in missing) or "figs"
+        return False, f"rebuild inputs missing: {absent}"
+    with tempfile.TemporaryDirectory() as tmp:
+        out = Path(tmp) / "rebuild.pdf"
+        proc = subprocess.run(
+            [sys.executable, str(script),
+             "--numbers", str(numbers),
+             "--phase3-num", str(phase3),
+             "--figs", str(figs),
+             "--out", str(out)],
+            cwd=str(ROOT), capture_output=True, text=True,
+        )
+        if proc.returncode != 0:
+            tail = (proc.stderr or proc.stdout).strip().splitlines()[-1:]
+            return False, f"rebuild failed: {tail[0] if tail else 'no output'}"
+        rebuilt = hashlib.md5(out.read_bytes()).hexdigest()
+    delivered = hashlib.md5(pdf_path.read_bytes()).hexdigest()
+    if rebuilt == delivered:
+        return True, f"rebuilt from the shipped inputs: md5 {rebuilt}"
+    return False, (f"rebuilt md5 {rebuilt} differs from the delivered "
+                   f"md5 {delivered}")
 
 
 def zip_members(path: Path) -> tuple[list[str], list[str]]:
@@ -539,6 +582,7 @@ def artifacts() -> list[Artifact]:
             seed="20261201 in Data/phase1/writeup/numbers.json",
             critical=True,
             kind="pdf",
+            expected_md5="daa804138d834a93ff5c6c83e4707fee",
             note=(
                 "The PDF uploaded to Tally on 2026-11-30 was md5 "
                 "67f1b41c4b7bd9f9bdeec79e75aa679c (6 pages, commit d886387). "
@@ -549,10 +593,14 @@ def artifacts() -> list[Artifact]:
                 "k=0.50, with the measured 0.35/0.50/0.65 grid) and adds "
                 "section 8 - the measured exhaustion of the Track C levers "
                 "(support detection, trajectory matching, background "
-                "provenance) - 9 pages. Its md5 is deliberately NOT pinned: "
-                "reportlab writes creation/modification timestamps, so every "
-                "rebuild changes the bytes while the text stays identical "
-                "(verified by the public-repo smoke test in R6_RUNLOG.md)."
+                "provenance). The 2026-12-04 revision describes the shipped "
+                "estimator, adds the time-resolved and selected-example "
+                "figures, documents the E9 passage-extent negative result, and "
+                "removes two leaderboard-derived constants. As of 2026-12-04 "
+                "the md5 IS pinned: `writeup_pdf.py` runs reportlab in its "
+                "invariant mode, so the document is byte-reproducible from the "
+                "shipped numbers and figures, and the audit's "
+                "'rebuilds byte-identically' check proves it on every run."
             ),
         ),
         Artifact(
@@ -563,7 +611,7 @@ def artifacts() -> list[Artifact]:
             seed="byte-deterministic: fixed 2026-12-01 member timestamps",
             critical=True,
             kind="zip",
-            expected_md5="fe8663706778bafcf278718acc4c1a47",
+            expected_md5="a24ac87b4b1748cd664500e6eeb127b5",
             note=(
                 "Self-contained by construction: 17 `src/` helper modules, both "
                 "write-up scripts, `numbers.json`, `phase3_numbers.json`, the six "
@@ -574,7 +622,10 @@ def artifacts() -> list[Artifact]:
                 "27 entries) shipped the section-8 revision; the 2026-12-04 rebuild "
                 "adds the time-resolved activity figure, the selected-examples "
                 "figure, the judged-pair method description and the passage-extent "
-                "research script."
+                "research script, and carries the ruff cleanup of the shipped "
+                "modules - which left every submission and every published number "
+                "byte-identical (the golden md5 tests and the audit's "
+                "byte-identical PDF rebuild are the proof)."
             ),
         ),
     ]
@@ -683,6 +734,12 @@ def main() -> None:
                 f"plus {image_objects - figures} alpha masks; expected "
                 f"{len(WRITEUP_ZIP_FIGS)} figures",
             )
+            rebuild_ok, rebuild_detail = pdf_rebuilds_identically(path)
+            audit.check(
+                f"{art.path} rebuilds byte-identically",
+                rebuild_ok,
+                rebuild_detail,
+            )
         elif art.kind == "zip":
             entries, files = zip_members(path)
             art.entries, art.zip_files = len(entries), len(files)
@@ -714,7 +771,7 @@ def main() -> None:
             )
 
     failures = [c for c in audit.checks if c["status"] == "FAIL"]
-    stamp = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    stamp = datetime.now(UTC).isoformat(timespec="seconds")
     lines = [
         "# Authoritative artifact manifest",
         "",

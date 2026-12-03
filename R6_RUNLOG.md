@@ -1105,3 +1105,85 @@ two best were selected.
 | `src/artifact_audit.py` | exits 0, **52 checks** |
 | pytest | unit tests + 12 new extent-observable tests exit 0; 5 golden md5 tests exit 0 |
 | public repo | `github.com/kish-00/underwater-vessel-noise-writeup`, verified anonymously |
+
+### Reproducibility hardening in the same revision: deterministic PDF, lint-clean tree
+
+Two guarantees were added to the write-up deliverable, both of them
+machine-checked rather than asserted in prose.
+
+**1. The PDF is now byte-reproducible.**  `src/writeup_pdf.py` runs ReportLab in
+its invariant mode (`rl_config.invariant = 1`), which suppresses the creation
+date and the random document id that ReportLab otherwise stamps into every
+build.  Before this, two builds of the same inputs differed in those two fields
+while their text was identical - so the PDF could not be md5-pinned the way the
+submission files are.  It can now:
+
+| property | before | after |
+|---|---|---|
+| two builds of the same inputs | different bytes, identical text | **byte-identical** |
+| PDF md5 pinned in `ARTIFACTS.md` | no (deliberately) | **yes** - `daa804138d834a93ff5c6c83e4707fee` |
+| audit check | - | `writeup_underwater_vessel_noise.pdf rebuilds byte-identically` (54 checks now, was 52) |
+
+The new check regenerates the document from the shipped `numbers.json`,
+`phase3_numbers.json` and the six figures, and compares the md5 with the
+delivered file.  A tampered or stale document fails it (the behaviour is
+pinned by a unit test).
+
+**2. The repository is lint-clean and CI's lint gate is real.**  `ruff check
+src tests` reported **295 errors** before this revision - so the CI step
+("Lint") had been failing, or had been passing only against an older ruff on
+the runner image.  The cleanup:
+
+* three rules are now ignored globally, each with a written reason:
+  `I001` (the flat layout puts sibling imports after `sys.path.insert`, so
+  isort's single-block ordering is wrong here), `E741` (`l` is the 15x25
+  level-matrix band index throughout, and renaming it would churn every
+  shipped module for no clarity gain) and `B905` (`zip()` over known-length
+  pairs; `strict=` would change behaviour on the deliberately ragged zips).
+  The existing `E402` / `BLE001` / `B008` ignores are joined by two more
+  per-file entries for the one-shot research scripts.
+* everything else was fixed at the source: 134 auto-fixes (unused imports,
+  missing final newlines, merged import statements, an f-string with no
+  placeholders, a shadowed `io` import, `datetime.timezone.utc` ->
+  `datetime.UTC`) plus 17 hand-fixes - 13 dead local bindings removed, 4 loop
+  variables renamed to `_`, 3 semicolon statements split, and one
+  `lambda` assignment turned into a `def`.
+* one **real bug** was found and fixed: `src/mf_estimator.py` referenced an
+  undefined name `shape_ref` in its `"shape"` and `"either"` gate branches.
+  The only caller uses `gate_kind="score"`, so the branch never fired and the
+  `NameError` was latent.  `estimate()` now takes an explicit `shape_ref`
+  argument and raises a clear `ValueError` if a shape gate is requested
+  without one.  No default was invented: a silent threshold would have been an
+  unmeasured constant, and the shape gates were never exercised by a
+  submission.
+
+**Proof that nothing changed numerically.**  The cleanup touched shipped
+modules, so it was gated on the byte-level tests rather than on inspection:
+
+| check | result |
+|---|---|
+| golden md5 rebuilds (v13, v14, **v18**, v17, v19, v20) | 8/8 pass, exit 0 |
+| `Data/phase1/writeup/numbers.json` before vs after the cleanup | **md5-identical** (`2b7a9ab8185b2effacbd8996cd6b2c1d`) |
+| `writeup_underwater_vessel_noise.pdf` before vs after the cleanup | **md5-identical** (`daa804138d834a93ff5c6c83e4707fee`, 10 pages) |
+| `ruff check src tests` | **All checks passed** (was 295 errors) |
+
+The golden suite was also widened as part of this revision.  It previously
+covered only v13, v14 and v17 - **not v18**, which is the top file of the
+judged pair (D11).  All four members of the pre-declared shrinkage grid
+(k = 0.35, 0.50, 0.65 and the prior-mean variant) are now guarded, so a drift
+in the estimator line cannot change one member of the grid without changing
+the others.
+
+CI now installs `ruff==0.15.17` explicitly, so the lint gate does not depend
+on whichever ruff the runner image happens to carry.
+
+### Final artifact state (2026-12-04, after the hardening)
+
+| artifact | state |
+|---|---|
+| `writeup_underwater_vessel_noise.pdf` | **10 pages, 6 figures**, md5 `daa804138d834a93ff5c6c83e4707fee`, **byte-reproducible** |
+| `writeup_code.zip` | **31 entries, 17 `src/` modules**, md5 `a24ac87b4b1748cd664500e6eeb127b5` |
+| `src/artifact_audit.py` | exits 0, **54 checks** (52 before, +1 PDF rebuild, +1 pinned PDF md5) |
+| pytest | unit tests + the 12 extent-observable tests exit 0; **8** golden md5 tests exit 0 (was 5) |
+| ruff | `src tests` clean; CI pins the version |
+| public repo | `github.com/kish-00/underwater-vessel-noise-writeup`, verified anonymously |

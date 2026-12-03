@@ -132,7 +132,6 @@ def support_run(r: np.ndarray, obs: np.ndarray, tau: float, tau_lo: float):
     Grows outwards while `r > tau_lo`; returns (run_mask, r_max). Windows
     without any minute above `tau` return an empty run.
     """
-    eps = 1e-300
     usable = obs & np.isfinite(r) & (r > 0)
     if not (r[usable] > tau).any():
         return np.zeros(N_MINUTES, dtype=bool), float(np.max(r[obs])) if obs.any() else 0.0

@@ -38,7 +38,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from sim_faithful_v3 import draw_mask, sample_background_windows, HOLDOUT_SITES  # noqa: E402
-from uvn_common import ROOT, load_sa_archive, load_test, write_submission          # noqa: E402
+from uvn_common import load_sa_archive, load_test, write_submission          # noqa: E402
 from phase2_combine import candidates, combine                                    # noqa: E402
 from validate_submission import validate                                           # noqa: E402
 

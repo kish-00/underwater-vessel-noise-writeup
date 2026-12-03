@@ -24,8 +24,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from phase3_baseline import (local_linear_baseline, mahalanobis_minutes,   # noqa: E402
-                             minute_excess_ratio, median_baseline)
+from phase3_baseline import (local_linear_baseline, minute_excess_ratio)
 
 ROOT = Path(__file__).resolve().parents[1]
 P3 = ROOT / "Data" / "phase1" / "phase3"
@@ -36,7 +35,9 @@ def load_sim():
     X, MK, Y, SUP, STR = [], [], [], [], []
     for p in sorted(glob.glob(str(SIM / "part_*.npz"))):
         d = np.load(p)
-        X.append(d["X_obs"]); MK.append(d["mask"]); Y.append(d["share_observed"])
+        X.append(d["X_obs"])
+        MK.append(d["mask"])
+        Y.append(d["share_observed"])
         SUP.append(d["support"])
         STR.append([r["stratum"] for r in
                     (json.loads(l) for l in open(p.replace(".npz", ".jsonl")))])
@@ -169,7 +170,9 @@ def main() -> None:
             if Es.sum() > 0:
                 sv = np.linalg.svd(Es, compute_uv=False)
                 f_rand.append(float(sv[0] ** 2 / (sv ** 2).sum()))
-    med = lambda v: float(np.median(v)) if v else None
+    def med(v):
+        return float(np.median(v)) if v else None
+
     out["rank1_shape_fraction"] = {
         "true_support": med(f_true), "shifted_support": med(f_shift),
         "random_run": med(f_rand)}

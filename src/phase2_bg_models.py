@@ -383,7 +383,7 @@ def main():
     print(f"{'method':<18}{'oracle':>10}{'inferred':>10}")
     for row in table:
         print(f"{row[0]:<18}{row[1]:>10}{row[2]:>10}")
-    print(f"null specificity (mean share on released-simulator nulls):")
+    print("null specificity (mean share on released-simulator nulls):")
     for name in METHODS:
         ns = result["methods"][name]["inferred"]["null_specificity"]
         print(f"  {name:<18} mean {ns['mean_share_on_null']:.4f}  "

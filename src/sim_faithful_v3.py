@@ -302,13 +302,13 @@ def make_example(bg_db, B_lin, V0, support, mask, share_target, quantize=True):
 # ---------------------------------------------------------------------------
 def build_spec(args) -> list[dict]:
     spec = []
-    for i in range(args.n_core):
+    for _ in range(args.n_core):
         spec.append({"stratum": "core", "sigma": args.sigma_core})
-    for i in range(args.n_stress):
+    for _ in range(args.n_stress):
         spec.append({"stratum": "stress", "sigma": args.sigma_stress})
-    for i in range(args.n_ambient):
+    for _ in range(args.n_ambient):
         spec.append({"stratum": "ambient_ref", "sigma": args.sigma_core})
-    for i in range(args.n_null):
+    for _ in range(args.n_null):
         spec.append({"stratum": "null", "sigma": 0.0})
     return spec
 
@@ -371,7 +371,6 @@ def generate(args) -> None:
             bg_db = bg_windows[k]
             B_lin = np.power(10.0, bg_db / 10.0)
             mask = draw_mask(rng, args.mask)
-            obs = mask[:, None]
 
             if stratum == "null":
                 V0 = np.zeros_like(B_lin)
@@ -475,7 +474,7 @@ def write_diagnostics(out: Path, args) -> None:
     errs = []
     for p in parts:
         d = np.load(p, allow_pickle=False)
-        B, V, M = d["B_lin"], d["V_lin"], d["M_lin"]
+        V, M = d["V_lin"], d["M_lin"]
         obs_mask = d["mask"][:, :, None]
         recon = (V * obs_mask).sum(axis=(1, 2)) / np.maximum(
             (M * obs_mask).sum(axis=(1, 2)), EPS)

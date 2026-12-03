@@ -21,9 +21,18 @@ from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import cm
 from reportlab.platypus import (Image, KeepTogether, PageBreak, Paragraph,
-                                SimpleDocTemplate, Spacer, Table, TableStyle)
+                                SimpleDocTemplate, Table, TableStyle)
 
 import numpy as np
+
+# ReportLab stamps a creation date and a random document ID into every PDF by
+# default, which makes the output differ byte-for-byte between runs even when
+# the content is identical. `invariant=1` fixes both, so the delivered PDF is
+# reproducible from the shipped numbers and figures alone - the same guarantee
+# the submission files carry.
+from reportlab import rl_config                                   # noqa: E402
+
+rl_config.invariant = 1
 
 
 def styles():
@@ -306,7 +315,6 @@ def main():
 
     bg = [v["bg_var_db"] for v in N["sites"].values()]
     sh = [v["share_mean"] for v in N["sites"].values()]
-    import numpy as np
     r_bg = float(np.corrcoef(bg, sh)[0, 1])
     add(Paragraph(
         f"<b>Interpretability and its limit.</b> Inferred activity tracks the background's "

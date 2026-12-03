@@ -17,4 +17,5 @@ reportlab==5.1.2
 
 # --- development only (not needed to reproduce any submission) ---------------
 # pytest==9.0.2
-# ruff  (not installed at the time of the 2026-12-03 audit; see pyproject.toml)
+# ruff==0.15.17  (the version the repository is lint-clean against; CI pins it
+#                 explicitly so the gate does not depend on the runner image)

@@ -36,8 +36,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from sim_faithful_v3 import EPS   # noqa: E402
-from phase2_bg_models import _fit_curve, _share_from_bg   # noqa: E402
+from phase2_bg_models import _share_from_bg   # noqa: E402
 
 RULES = ("s_med", "s_t")
 ALPHAS = (0.0, 0.5, 1.0)

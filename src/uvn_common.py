@@ -1,7 +1,6 @@
 """Shared utilities for the Underwater Vessel Noise solution."""
 from __future__ import annotations
 
-import io
 import os
 import zipfile
 from pathlib import Path
