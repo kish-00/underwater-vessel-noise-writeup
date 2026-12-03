@@ -142,12 +142,12 @@ WRITEUP_SRC_MODULES = [
 ]
 WRITEUP_ZIP_DATA_FILES = ["numbers.json", "phase3_numbers.json"]
 WRITEUP_ZIP_FIGS = [
-    "figs/fig1_transfer.png",
+    "figs/fig6_transfer.png",
     "figs/fig2_map.png",
-    "figs/fig3_baseline.png",
+    "figs/fig1_baseline.png",
     "figs/fig4_variability.png",
-    "figs/fig5_monthly.png",
-    "figs/fig6_examples.png",
+    "figs/fig3_monthly.png",
+    "figs/fig5_examples.png",
 ]
 WRITEUP_ZIP_EXTRA = ["README.md", "src", "figs"]
 
@@ -563,7 +563,7 @@ def artifacts() -> list[Artifact]:
             seed="byte-deterministic: fixed 2026-12-01 member timestamps",
             critical=True,
             kind="zip",
-            expected_md5="7ddcefe85277f0eb60d5238876209671",
+            expected_md5="fe8663706778bafcf278718acc4c1a47",
             note=(
                 "Self-contained by construction: 17 `src/` helper modules, both "
                 "write-up scripts, `numbers.json`, `phase3_numbers.json`, the six "

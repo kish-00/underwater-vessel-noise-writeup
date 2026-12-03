@@ -424,7 +424,7 @@ def main():
     plt.rcParams.update({"font.size": 9, "axes.spines.top": False,
                          "axes.spines.right": False, "figure.dpi": 130})
 
-    # fig 1: transfer study
+    # fig 6: transfer study
     fig, axes = plt.subplots(1, 2, figsize=(7.2, 2.6))
     axes[0].hist(np.clip(sh_all, 0, 1), bins=40, color="#4a6fa5", alpha=.85,
                  label="released SA (all sites)")
@@ -442,7 +442,7 @@ def main():
     axes[1].axhline(0.5, color="k", lw=.6, ls=":")
     axes[1].set_title("B. Chance-level control on real test", fontsize=9)
     fig.tight_layout()
-    fig.savefig(figs / "fig1_transfer.png", bbox_inches="tight")
+    fig.savefig(figs / "fig6_transfer.png", bbox_inches="tight")
     plt.close(fig)
 
     # fig 2: pressure map (site positions, bubble = mean share, CI bars)
@@ -481,7 +481,7 @@ def main():
     fig.savefig(figs / "fig2_map.png", bbox_inches="tight")
     plt.close(fig)
 
-    # fig 3: baseline decorrelation
+    # fig 1: baseline decorrelation
     fig, ax = plt.subplots(figsize=(4.6, 3.0))
     ax.scatter(bl_all, np.clip(sh_all, 0, 1), s=6, alpha=.25, color="#4a6fa5")
     ax.set_xlabel("total received band energy (dB) - simple baseline")
@@ -489,7 +489,7 @@ def main():
     ax.set_title(f"C. Proxy vs baseline, r = {np.corrcoef(sh_all, bl_all)[0,1]:.3f}"
                  f" (n={len(sh_all)})", fontsize=9)
     fig.tight_layout()
-    fig.savefig(figs / "fig3_baseline.png", bbox_inches="tight")
+    fig.savefig(figs / "fig1_baseline.png", bbox_inches="tight")
     plt.close(fig)
 
     # fig 4: estimator error vs background variability
@@ -509,7 +509,7 @@ def main():
     fig.savefig(figs / "fig4_variability.png", bbox_inches="tight")
     plt.close(fig)
 
-    # fig 5: monthly activity per site (the guidance's "over time")
+    # fig 3: monthly activity per site (the guidance's "over time")
     sites_m = [s for s in summary if s in monthly]
     if sites_m:
         ncol = 4
@@ -544,10 +544,10 @@ def main():
         fig.suptitle("Monthly mean inferred activity per site (months with >=5 windows; "
                      "small numerals = window count)", fontsize=8, y=1.0)
         fig.tight_layout(rect=(0, 0, 1, 0.96))
-        fig.savefig(figs / "fig5_monthly.png", bbox_inches="tight")
+        fig.savefig(figs / "fig3_monthly.png", bbox_inches="tight")
         plt.close(fig)
 
-    # fig 6: selected examples - what the estimator actually sees
+    # fig 5: selected examples - what the estimator actually sees
     if examples:
         n_ex = len(examples)
         fig, axs = plt.subplots(2, n_ex, figsize=(7.4, 4.8),
@@ -604,7 +604,7 @@ def main():
                      "outline = inferred support) and per-minute total energy (bottom)",
                      fontsize=7.5, y=0.995)
         fig.tight_layout(rect=(0, 0, 1, 0.955))
-        fig.savefig(figs / "fig6_examples.png", bbox_inches="tight")
+        fig.savefig(figs / "fig5_examples.png", bbox_inches="tight")
         plt.close(fig)
 
     (out / "numbers.json").write_text(json.dumps(numbers, indent=2))

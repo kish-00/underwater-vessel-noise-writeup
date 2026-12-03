@@ -35,7 +35,7 @@ manifest is deterministic and contains no generation timestamp.
 | `Data/phase1/trackC_v5/tc_support_sweep.json` | E9 support-detector sweep on the whole-clip substrate | measured 2026-12-04; the shipped rule is still the best | - | src/tc_support_sweep.py --sim Data/phase1/sim_v5 | 20261204 | 2,200 simulator rows | 5,587 bytes |
 | `Data/phase1/trackC/tc_raw_cache.npz` | cached raw per-window estimates for the blend sweep | input to tc_combine_eval.py; regenerable | - | src/tc_raw_cache.py | 20261129 | 2,200 simulator windows | 114,423 bytes |
 | `writeup_underwater_vessel_noise.pdf` | research write-up deliverable | built and validated | - | src/writeup_pdf.py (numbers from src/writeup_analysis.py) | 20261201 in Data/phase1/writeup/numbers.json | 10 pages, 6 figures | 384,056 bytes |
-| `writeup_code.zip` | write-up code deliverable | built and validated | - | src/package_writeup.py | byte-deterministic: fixed 2026-12-01 member timestamps | 31 entries, 29 files, 17 src modules | 465,020 bytes |
+| `writeup_code.zip` | write-up code deliverable | built and validated | - | src/package_writeup.py | byte-deterministic: fixed 2026-12-01 member timestamps | 31 entries, 29 files, 17 src modules | 465,023 bytes |
 
 ## Hashes
 
@@ -64,8 +64,8 @@ manifest is deterministic and contains no generation timestamp.
 | `Data/phase1/trackC_v5/tc_candidate_eval.json` | `80a74e62fcbf9975b1f845685d1c8a80` | `d3d81ad2ba56ac4927331d6e4411780e1dfcd1f15f25964a45b013bb6d9c4d66` |
 | `Data/phase1/trackC_v5/tc_support_sweep.json` | `ebce092bc1240fd133f50475c8f5df74` | `27c917117ffce708c255b57c691d18c7d4b8190598f6b8098564146359efa2cf` |
 | `Data/phase1/trackC/tc_raw_cache.npz` | `c703ba8e91639b1485bcc0677958035a` | `a83eb20e146317542b7dce09d3cc60cecdbc74ce9a767e652fa5e4fb1dcdd3d9` |
-| `writeup_underwater_vessel_noise.pdf` | `516dddf2dcf1c8f80816f2af8d8bfb5c` | `996b9f8118a64c2ea7956548ff1dc329350e8c222359bf87c1f80c4585315540` |
-| `writeup_code.zip` | `7ddcefe85277f0eb60d5238876209671` | `ed6ff08eb86b7aaf814d2879daacc845d1669925176b04edb846e6e1225cef97` |
+| `writeup_underwater_vessel_noise.pdf` | `6861c593f00e3739893d3647c2d8f886` | `fcd0237eee00a84a465cbfe3a8344a0962dce5e62865d36bed79037f2e14b391` |
+| `writeup_code.zip` | `fe8663706778bafcf278718acc4c1a47` | `9b38fab1e4470f178cf913d61ce72b31127cefc8b7a69e3f8e0bf044afa7e28b` |
 
 ## Audit checks
 
@@ -112,8 +112,8 @@ manifest is deterministic and contains no generation timestamp.
 | Data/phase1/trackC_v5/tc_support_sweep.json exists | PASS | 5587 bytes |
 | Data/phase1/trackC/tc_raw_cache.npz exists | PASS | 114423 bytes |
 | writeup_underwater_vessel_noise.pdf exists | PASS | 384056 bytes |
-| writeup_code.zip exists | PASS | 465020 bytes |
-| writeup_code.zip md5 | PASS | expected 7ddcefe85277f0eb60d5238876209671, found 7ddcefe85277f0eb60d5238876209671 |
+| writeup_code.zip exists | PASS | 465023 bytes |
+| writeup_code.zip md5 | PASS | expected fe8663706778bafcf278718acc4c1a47, found fe8663706778bafcf278718acc4c1a47 |
 | v12 legacy feature replay | PASS | MATCH (0 columns differ) |
 | v12 legacy model replay | PASS | RMSE 0.10264556292689475 vs recorded 0.10264556297399699 |
 | v12 exact family feature replay | PASS | VALUE_MISMATCH (480 columns differ) — family RETIRED 2026-12-01: feature builder no longer recoverable from src/; 480/681 holdout feature columns mismatch on replay; family cited by no submission, evaluation, or write-up number |
@@ -121,7 +121,7 @@ manifest is deterministic and contains no generation timestamp.
 | writeup_underwater_vessel_noise.pdf figure count | PASS | 12 embedded image objects = 6 figures plus 6 alpha masks; expected 6 figures |
 | writeup_code.zip entry count | PASS | 31 entries (the 2026-11-30 upload had 9 and shipped no `src/` helper modules) |
 | writeup_code.zip ships the src helper modules | PASS | 17/17 required modules present |
-| writeup_code.zip ships the write-up inputs | PASS | numbers.json, phase3_numbers.json, figs/fig1_transfer.png, figs/fig2_map.png, figs/fig3_baseline.png, figs/fig4_variability.png, figs/fig5_monthly.png, figs/fig6_examples.png |
+| writeup_code.zip ships the write-up inputs | PASS | numbers.json, phase3_numbers.json, figs/fig6_transfer.png, figs/fig2_map.png, figs/fig1_baseline.png, figs/fig4_variability.png, figs/fig3_monthly.png, figs/fig5_examples.png |
 | writeup_code.zip is self-contained | PASS | no unresolved src imports |
 
 ## Authoritative path distinctions

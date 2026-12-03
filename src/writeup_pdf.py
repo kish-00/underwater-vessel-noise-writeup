@@ -264,7 +264,7 @@ def main():
         "is therefore not a relabelling of total energy. This is a <i>decorrelation</i> "
         "result, not evidence of correctness: it shows the proxy carries information beyond "
         "the baseline, and the next section shows where that information becomes unreliable.", body))
-    add(fig(figs / "fig3_baseline.png", 12.5,
+    add(fig(figs / "fig1_baseline.png", 12.5,
             "Figure 1. Inferred added-passage share versus total received band energy. "
             "Low correlation indicates the proxy is not simply loudness.", cap))
 
@@ -297,7 +297,7 @@ def main():
             "spatial interpolation is performed or claimed: 8 sites with approximate "
             "coordinates cannot support interpolation, and the guidance's requirement to "
             "validate interpolation applies.", cap))
-    add(fig(figs / "fig5_monthly.png", 15.5,
+    add(fig(figs / "fig3_monthly.png", 15.5,
             "Figure 3. Monthly mean inferred activity per site (months with at least 5 "
             "sampled windows; small numerals give the window count). The proxy is "
             "dimensionless and the y-axes share one scale; each site's archive years are "
@@ -349,7 +349,7 @@ def main():
             "a window whose excess lives in a single band (the 'narrowband' example) is "
             "exactly the interference pattern the whitened block ratio is designed to "
             "discount.", body))
-        add(fig(figs / "fig6_examples.png", 15.5,
+        add(fig(figs / "fig5_examples.png", 15.5,
                 "Figure 5. Selected windows from the evaluated sample. Top: third-octave "
                 "band levels (dB, per-window colour scale; grey rows are missing minutes; "
                 "red box = inferred 2-minute support). Bottom: per-minute total received "
@@ -381,7 +381,7 @@ def main():
         "imply 'addition' on real backgrounds, and the presence gate is not evidence on this "
         "data - which is why we do not claim vessel detection from it and use the estimator "
         "only as an activity proxy above.", body))
-    add(fig(figs / "fig1_transfer.png", 15.5,
+    add(fig(figs / "fig6_transfer.png", 15.5,
             "Figure 6. (A) estimator output on released SA windows (all sites) versus the "
             "descriptive test distribution; the test is shifted toward larger shares, "
             "consistent with additions being present in most windows. (B) presence "
