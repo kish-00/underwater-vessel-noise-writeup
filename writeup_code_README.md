@@ -4,27 +4,27 @@ Reproduces every number and figure in `writeup_underwater_vessel_noise.pdf`.
 
 ## Verifying the delivered files without running the analysis
 
-The two deliverables are byte-reproducible, so a reviewer can check them
-immediately, from this repository alone:
+The two deliverables are byte-reproducible in the declared environment, so a
+reviewer can check them from this repository alone:
 
 ```
-python3 src/artifact_audit.py --out-md /tmp/ARTIFACTS.md   # 54 checks
+python3 src/artifact_audit.py --scope public --out-md /tmp/ARTIFACTS.md
 ```
 
-It verifies that the PDF and the ZIP match the hashes in `artifact_pins.json`,
-that the PDF has 10 pages and 6 figures, that the ZIP carries all 17 helper
-modules and all six figures with no unresolved imports, and that the PDF
-**rebuilds byte-identically** from the shipped numbers and figures:
+The pins live in `artifact_pins.json`, which is outside the ZIP. The audit verifies
+that the public PDF and ZIP match those pins, that the public ZIP payload is
+complete, that the PDF rebuilds byte-identically from the shipped inputs, and that
+the ZIP rebuilds byte-identically from this checkout.
 
 ```
 python3 src/writeup_pdf.py --numbers numbers.json --phase3-num phase3_numbers.json \
-    --figs figs --out rebuilt.pdf     # identical bytes to the delivered PDF
+    --bounds bounds.json --figs figs --out rebuilt.pdf   # identical bytes to the delivered PDF
 ```
 
-The pins live in `artifact_pins.json` rather than inside `src/artifact_audit.py`
-because that script is itself shipped inside the ZIP: a pin written into a file
-that is inside the package it pins is circular and would always be one rebuild
-stale.
+`writeup_pdf.py` reads `numbers.json`, `phase3_numbers.json`, `bounds.json` and
+the six PNGs; the delivered ZIP stores the bounds input as top-level
+`bounds.json`. It runs ReportLab in its invariant mode, so two runs over the
+same inputs are byte-identical rather than merely text-identical.
 
 The ZIP can be rebuilt too, if `src/package_writeup.py` is present in the
 checkout:
@@ -39,17 +39,13 @@ python3 src/package_writeup.py --out rebuilt.zip   # identical bytes to the deli
 export UVN_CACHE=Data/sa_cache          # released-SA parquet cache
 python3 src/writeup_analysis.py --out Data/phase1/writeup
 python3 src/phase3_diagnostics.py --out Data/phase1/phase3/writeup_numbers.json
-python3 src/tc_extent_corroboration.py --sim-v3 Data/phase1/sim_v3 \
-    --sim-v5 Data/phase1/sim_v5 --out Data/phase1/trackC_v5
+python3 src/bounds_analysis.py --out Data/phase1/writeup
 python3 src/writeup_pdf.py --out writeup_underwater_vessel_noise.pdf
 ```
 
-`writeup_pdf.py` reads only `numbers.json`, `phase3_numbers.json` and the six
-PNGs, so the PDF can be regenerated without re-running the analysis:
-`python3 src/writeup_pdf.py --numbers numbers.json --phase3-num phase3_numbers.json --figs figs --out out.pdf`.
-
-It runs ReportLab in its invariant mode, so two builds of the same inputs are
-byte-identical rather than merely text-identical.
+Byte identity is guaranteed only for the declared environment. ZIP member
+metadata and compressed bytes are platform-sensitive even though the payload is
+fixed.
 
 ## Inputs
 
@@ -62,9 +58,10 @@ byte-identical rather than merely text-identical.
 - Section 7's ablation ladder comes from `Data/phase1/sim_v3`, the construction-faithful simulator
   (2,200 labelled windows, seed 20261129) built by `src/sim_faithful_v3.py`.
 - Section 8.1's passage-extent comparison uses a second substrate, `Data/phase1/sim_v5`
-  (seed 20261204), built by `src/sim_faithful_v5.py`. It changes exactly one declared
-  degree of freedom from v3 — the passage spans the whole clip rather than a random
-  sub-segment — and lives in its own directory, so every published v3 number is untouched.
+  (seed 20261204), built by `src/sim_faithful_v5.py`, in which the passage spans the
+  whole clip rather than a random sub-segment. It is an independently seeded simulator,
+  not a paired common-random comparison, and lives in its own directory, so every
+  published v3 number is untouched.
 
 ## Declared external data
 

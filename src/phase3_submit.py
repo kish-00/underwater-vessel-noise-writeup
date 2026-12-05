@@ -30,7 +30,17 @@ roughness, null fraction).
 Outputs
 -------
 `--write submission_v17.csv` plus a metadata sidecar that records the factor,
-the prior provenance, and the gate suite for the R6 declaration.
+the target provenance, and the gate suite for the R6 declaration.
+
+The shrinkage target has its own provenance, recorded verbatim by
+`--target-provenance`. Two targets are legitimate and in use, both train-side:
+the a-priori Monte-Carlo prior mean (0.1482) and the simulator's own
+positive-class mean (0.2563, `Data/phase1/sim_v3/diagnostics.json`). A target
+derived from a public benchmark score is not a legitimate input (R3) and is
+never entered here.
+
+`Data/phase1/phase3/submission_plan.json` is overwritten on every run; the
+sidecar carries the gate report for the file that was written.
 
 Usage:
   python3 src/phase3_submit.py --k 0.5 --write submission_v17.csv
@@ -58,9 +68,15 @@ PRIOR_MEAN = 0.1482          # a-priori prior (src/v10_prior_anchor.py, Monte-Ca
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--k", type=float, default=0.5, help="shrinkage factor toward the prior mean")
-    ap.add_argument("--prior-mean", type=float, default=PRIOR_MEAN)
-    ap.add_argument("--shrink-from", type=float, default=PRIOR_MEAN,
-                    help="target of the shrinkage (default: the a-priori prior mean)")
+    ap.add_argument("--prior-mean", type=float, default=PRIOR_MEAN,
+                    help="the a-priori prior mean; the default shrinkage target")
+    ap.add_argument("--shrink-from", type=float, default=None,
+                    help="override the shrinkage target (default: --prior-mean). "
+                         "Use only for a target with its own train-side provenance; "
+                         "a leaderboard-derived target is forbidden by R3.")
+    ap.add_argument("--target-provenance", default="",
+                    help="one-line provenance of the shrinkage target, recorded verbatim "
+                         "in the metadata sidecar (R6)")
     ap.add_argument("--out", default="Data/phase1/phase3")
     ap.add_argument("--write", default="")
     ap.add_argument("--sim", default="Data/phase1/sim_v3")
@@ -69,7 +85,11 @@ def main() -> None:
 
     t0 = time.time()
     k = float(args.k)
-    target = float(args.shrink_from)
+    # `--prior-mean` is the default target; `--shrink-from` overrides it. The
+    # two flags used to disagree silently (`--shrink-from` won, and
+    # `--prior-mean` was read nowhere), so the shipped v17 could not be
+    # reproduced from the documented flag alone.
+    target = float(args.shrink_from) if args.shrink_from is not None else float(args.prior_mean)
 
     cov = np.load(Path(args.out) / "bg_cov.npz")
     Sigma = cov["Sigma"]
@@ -130,8 +150,8 @@ def main() -> None:
 
     report = {"generated_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
               "shrinkage": {"k": k, "target": target,
-                            "target_provenance": "a-priori Monte-Carlo prior "
-                                                 "(src/v10_prior_anchor.py)",
+                            "target_provenance": args.target_provenance or
+                                 "a-priori Monte-Carlo prior (src/v10_prior_anchor.py)",
                             "calibration": "train-side only; no test or leaderboard quantity"},
               "simulator": sim_stats, "sa_null": g2, "level_invariance": inv,
               "test_distribution": dist}
@@ -142,10 +162,11 @@ def main() -> None:
         path = Path(args.write)
         write_submission(df["ID"].to_numpy(), share_t, ev_t, path)
         meta = {
-            "estimator": "SBD v3 (Mahalanobis-guarded whitened block ratio + local linear baseline), "
-                         "shrunk toward the a-priori prior mean",
+            "estimator": "SBD v3 (Mahalanobis-guarded whitened block ratio + local linear "
+                         "baseline), shrunk (k=" + str(k) + ") toward " + repr(target),
             "shrinkage_k": k, "shrinkage_target": target,
-            "prior_provenance": "src/v10_prior_anchor.py prior_moments() Monte-Carlo over a-priori "
+            "prior_provenance": args.target_provenance or
+                                "src/v10_prior_anchor.py prior_moments() Monte-Carlo over a-priori "
                                 "assumptions (no test or leaderboard input)",
             "released_data_inputs": ["Data/phase1/phase3/bg_cov.npz (released-SA fit stations)",
                                      "Data/phase1/sim_v3 (simulator, shrinkage calibration)",

@@ -4,9 +4,10 @@ The E6 run-length table (R6_RUNLOG.md, 2026-12-03) compared the distribution of
 the "obvious excess" run length on the real test against the simulator's
 positives and found a structural difference: the test's excess runs are longer
 (mode 3 minutes) than the simulator's (mode 1 minute).  That table was computed
-ad hoc, so this script rebuilds the same observable reproducibly and extends it
-to the whole-clip-extent substrate (``sim_v5``) built for the pre-declared
-passage-extent hypothesis.
+ad hoc and its exact implementation is not recoverable, so this script rebuilds
+a comparable, reproducible, window-normalised observable and extends it to the
+whole-clip-extent substrate (``sim_v5``) built for the passage-extent
+hypothesis.
 
 The observable
 --------------
@@ -22,9 +23,10 @@ For each window:
 
 This is a *descriptive* statistic on the test inputs only: nothing here is
 fitted on the test, and no test value is used to select a model, a variant or
-a parameter (COMPLIANCE.md R1/R2/R4).  The variant was fixed before this
-measurement existed (guardrail G-R2), so the test column corroborates a
-train-side decision rather than making one.
+a parameter (COMPLIANCE.md R1/R2/R4).  The original descriptive mismatch
+motivated the whole-clip variant, but the variant was fixed before this rebuilt
+measurement existed, so the test column corroborates a train-side decision
+rather than making one.
 
 Outputs ``Data/phase1/trackC_v5/extent_corroboration.json``:
 
@@ -297,17 +299,18 @@ def main() -> None:
         "verdict": {
             "upload": False,
             "conclusion": (
-                "The passage-extent hypothesis is rejected as an explanation of "
-                "the simulator-to-test transfer gap: the whole-clip substrate "
-                "is measured and it is HARDER, not closer, for the shipped "
+                "This is an independently seeded sensitivity check, not a "
+                "paired one-degree-of-freedom intervention: sim_v5 uses its own "
+                "seed and different random draws. The whole-clip substrate is "
+                "measured and it is HARDER, not closer, for the shipped "
                 "estimator (raw pooled RMSE "
                 f"{sbd_v5:.4f} on sim_v5 vs {sbd_v3:.4f} on sim_v3; support-rule "
                 f"RMSE {sup_v5:.4f} vs {sup_v3:.4f}), and no candidate family "
                 f"clears the pre-declared G1 gate (best {best_v5:.4f} <= 0.09 "
-                f"required). The E6 run-length mismatch is therefore a "
-                "corpus-fidelity artefact of the passage extent, not the cause "
-                "of the transfer loss: closing it moves the simulator toward "
-                "the test's observable and still does not transfer."),
+                f"required). Under this rebuilt window-normalised observable, "
+                "the whole-clip substrate is closer to the test histogram but "
+                "still does not transfer. The passage-extent hypothesis "
+                "therefore remains unresolved rather than rejected."),
             "no_candidate_built": True,
             "judged_pair_unchanged": ["submission_v18.csv", "submission_v17.csv"],
         },

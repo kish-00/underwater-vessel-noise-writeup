@@ -714,7 +714,8 @@
       "windows_with_minute_below_1dB": "845 / 1500",
       "adjacent_consecutive_fraction": 0.0044413738649822345,
       "adjacent_median_gap": 99523.0,
-      "n_test_minutes": 21766
+      "n_test_minutes": 21766,
+      "verdict": "No observed test minute is a literal full-band archive match. The shape search does not exclude per-band channelled archive provenance, because removing the per-row mean does not remove a 25-band channel."
     },
     "e9_passage_extent": {
       "observable": {
@@ -816,7 +817,7 @@
       },
       "verdict": {
         "upload": false,
-        "conclusion": "The passage-extent hypothesis is rejected as an explanation of the simulator-to-test transfer gap: the whole-clip substrate is measured and it is HARDER, not closer, for the shipped estimator (raw pooled RMSE 0.1694 on sim_v5 vs 0.1472 on sim_v3; support-rule RMSE 0.1381 vs 0.1138), and no candidate family clears the pre-declared G1 gate (best 0.1687 <= 0.09 required). The E6 run-length mismatch is therefore a corpus-fidelity artefact of the passage extent, not the cause of the transfer loss: closing it moves the simulator toward the test's observable and still does not transfer.",
+        "conclusion": "This is an independently seeded sensitivity check, not a paired one-degree-of-freedom intervention: sim_v5 uses its own seed and different random draws. The whole-clip substrate is measured and it is HARDER, not closer, for the shipped estimator (raw pooled RMSE 0.1694 on sim_v5 vs 0.1472 on sim_v3; support-rule RMSE 0.1381 vs 0.1138), and no candidate family clears the pre-declared G1 gate (best 0.1687 <= 0.09 required). Under this rebuilt window-normalised observable, the whole-clip substrate is closer to the test histogram but still does not transfer. The passage-extent hypothesis therefore remains unresolved rather than rejected.",
         "no_candidate_built": true,
         "judged_pair_unchanged": [
           "submission_v18.csv",
@@ -824,6 +825,6 @@
         ]
       }
     },
-    "verdict": "Track C is closed with a no-upload verdict: the support lever (E6 detectors, E8 trajectory matching) and the background lever (E7 template fit) were measured end to end and none beats the shipped SBD v3 family materially; the archive route is closed twice (E2 levels, E2c shape)."
+    "verdict": "Track C is closed with a no-upload verdict: the support lever (E6 detectors, E8 trajectory matching) and the background lever (E7 template fit) were measured end to end and none beats the shipped SBD v3 family materially; the archive lookup excludes literal full-band matches (E2 levels; E2 shape is not channel-invariant, so channelled archive provenance is not excluded)."
   }
 }

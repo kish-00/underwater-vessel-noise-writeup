@@ -1,23 +1,34 @@
-# Official competition inputs are not redistributed from this public repository.
+# Competition data and redistributed/derived artefacts
+Data/phase1/
+Data/VTUAD/
 Data/South_African_Real_Acoustics.zip
 Data/Test.csv
 Data/sample_submission.csv
-
-# External audio and extracted public corpora are not redistributed here.
-Data/VTUAD/
-Data/phase1/bank/
-Data/phase1/vtuad/
-
-# Local caches and generated working outputs.
 Data/sa_cache/
-Data/phase1/v13_sub/
-Data/phase1/v14_sub/
-Data/phase1/v15_sub/
-Data/phase1/v15_exact/
-Data/phase1/v15_legacy_replay/
-Data/phase1/v15_replay_audit/
+Data/stage0/
+Data/stage1/
+Data/sim_cache_v6.npz
+Data/*.npz
+Data/*.npy
+Data/*.parquet
+Data/*.parquet.state.json
+Data/*.log
+Data/v8_*.json
+Data/v10_run.log
 
-# Python and local OS artifacts.
-__pycache__/
+# Generated submissions and run artefacts
+submission*.csv
+submission*.json
+submission*.log
+
+# Python caches
+**/__pycache__/
 *.py[cod]
-.DS_Store
+
+# Knowledge-graph output from /understand (.ua/ is regenerable and large)
+.ua/
+.cloudflare/
+.audit-probe.zip
+
+# Retired leaderboard-probe utility (rules-restricted)
+make_probes.py

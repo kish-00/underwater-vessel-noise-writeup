@@ -15,9 +15,10 @@ followed from that:
 
 This script enumerates the payload from a single ordered list, so the required
 module set lives in one place and `src/artifact_audit.py` verifies the same
-list. It is byte-deterministic: every entry gets a fixed timestamp and the
-members are added in a fixed order, so rebuilding on any machine yields an
-identical file that can be pinned by md5 in `ARTIFACTS.md`.
+list. It is byte-deterministic in the declared Linux/Python/zlib environment:
+every entry gets a fixed timestamp and the members are added in a fixed order.
+ZIP member metadata and deflate output are platform-sensitive, so this
+guarantee is not extended to an unspecified operating system or zlib version.
 
 Usage:
     python3 src/package_writeup.py [--out writeup_code.zip] [--verify]
@@ -47,7 +48,8 @@ EPOCH = (2026, 12, 1, 0, 0, 0)
 # transitive import closure of `writeup_analysis.py` / `writeup_pdf.py`; the
 # `phase3_*` family is the SBD v3 estimator described in section 7 of the
 # write-up and is included so a reviewer can re-run the estimator that produced
-# `submission_v17.csv`.
+# `submission_v17.csv`. `phase3_sbd4.py` and `bounds_analysis.py` regenerate
+# section 7's bounds A-H (`bounds.json`).
 SRC_MODULES = [
     "uvn_common.py",
     "sim_faithful_v3.py",
@@ -59,6 +61,8 @@ SRC_MODULES = [
     "phase3_bg_cov.py",
     "phase3_baseline.py",
     "phase3_diagnostics.py",
+    "phase3_sbd4.py",
+    "bounds_analysis.py",
     "v13_inversion.py",
     "validate_submission.py",
     "build_v13_submission.py",
@@ -93,6 +97,7 @@ def payload() -> list[tuple[str, Path]]:
     out += [(f"figs/{name}", ROOT / "Data/phase1/writeup/figs" / name) for name in FIGS]
     out += [(name, ROOT / "src" / name) for name in TOP_LEVEL]
     out += [("phase3_numbers.json", ROOT / "Data/phase1/phase3/writeup_numbers.json")]
+    out += [("bounds.json", ROOT / "Data/phase1/writeup/bounds.json")]
     out += [("src/", None)]
     out += [("src/" + name, ROOT / "src" / name) for name in SRC_MODULES]
     requirements = ROOT / "requirements.txt"

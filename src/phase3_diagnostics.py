@@ -283,11 +283,16 @@ def main() -> None:
                 e2c["index_adjacency"]["consecutive_fraction"],
             "adjacent_median_gap": e2c["index_adjacency"]["median_gap"],
             "n_test_minutes": e2c["n_test_minutes"],
+            "verdict": ("No observed test minute is a literal full-band archive "
+                        "match. The shape search does not exclude per-band "
+                        "channelled archive provenance, because removing the "
+                        "per-row mean does not remove a 25-band channel."),
         }
     # E9: the passage-extent research track (whole-clip substrate, sim_v5).
-    # The variant was declared a priori (G-R1) and built before any test-side
-    # measurement existed (G-R2), so the test column corroborates a train-side
-    # decision rather than making one.
+    # The original descriptive E6 mismatch motivated the variant; it was built
+    # before the rebuilt E9 measurement. The two substrates are independently
+    # seeded, so this is a sensitivity check rather than a causal, paired test.
+    # No test-side quantity was fitted to select the variant.
     ext = _load_v5("extent_corroboration.json")
     if ext:
         TC["e9_passage_extent"] = {
@@ -303,7 +308,9 @@ def main() -> None:
                      "lever (E6 detectors, E8 trajectory matching) and the "
                      "background lever (E7 template fit) were measured end to "
                      "end and none beats the shipped SBD v3 family materially; "
-                     "the archive route is closed twice (E2 levels, E2c shape).")
+                     "the archive lookup excludes literal full-band matches "
+                     "(E2 levels; E2 shape is not channel-invariant, so "
+                     "channelled archive provenance is not excluded).")
 
     Path(args.out).write_text(json.dumps(out, indent=2))
     print(json.dumps({k: (v if not isinstance(v, dict) else "...")

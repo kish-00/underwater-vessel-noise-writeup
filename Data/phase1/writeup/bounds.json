@@ -1,0 +1,190 @@
+{
+  "schema": "uvn-bounds-v1",
+  "descriptive_only": true,
+  "provenance": {
+    "script": "src/bounds_analysis.py",
+    "seed": 20261201,
+    "generated_utc": "2026-12-04T17:06:37+00:00",
+    "wall_time_sec": 13.64,
+    "source_artifacts": [
+      "Data/phase1/sim_v3/part_*.npz (+ .jsonl sidecars)",
+      "Data/Test.csv",
+      "Data/phase1/trackS/s0_grid.json",
+      "Data/phase1/trackS/s1_eval.json",
+      "Data/phase1/trackS/s1_deployed.json",
+      "Data/phase1/trackC/e3_background_bound.json",
+      "Data/phase1/trackC/e5_clip_identification.json"
+    ],
+    "n_sim_windows": 2200,
+    "n_sim_positives": 1600,
+    "n_test_rows": 1500,
+    "test_side_descriptive": [
+      "E_prominence_match.test_db"
+    ],
+    "not_used": "the recorded-and-unused LB-implied k* ~ 0.22 is not read or written; no leaderboard value enters any bound"
+  },
+  "A_error_ladder": {
+    "support_inferred_pooled": 0.14722869897962387,
+    "support_inferred_positive": 0.12120789457325981,
+    "support_oracle_local_linear_positive": 0.07615683002179678,
+    "true_background_positive": 0.00043033023547147775,
+    "quantisation_floor": 0.00041609091850353477,
+    "support_cost_factor": 1.9332304001819098,
+    "n_positives": 1600
+  },
+  "B_background_floor": {
+    "prediction_error_db_mean": 1.7684306510798373,
+    "prediction_error_db_median": 0.874132783392529,
+    "prediction_error_db_ci95": [
+      1.6299160033541347,
+      1.9266928259298854
+    ],
+    "clean_minute_scatter_db_mean": 1.8498134395809371,
+    "clean_minute_scatter_db_median": 1.262821865309439,
+    "n": 1594,
+    "definition": "prediction error = median |B_true(dB) - clean-minute band mean(dB)| over support cells, per window; scatter = per-band std of clean-minute B_true deviations around their band mean, median over bands, per window"
+  },
+  "C_dominance_refutation": {
+    "vessel_fraction_support_mean": 0.5830049582345737,
+    "vessel_fraction_support_median": 0.6426602247056246,
+    "vessel_fraction_above_half": 0.598125,
+    "vessel_fraction_ci95": [
+      0.5691933425421107,
+      0.5982778872607905
+    ],
+    "support_only_rmse": 0.16562748478985326,
+    "support_only_bias": 0.11722614315981605,
+    "support_only_mean_pred": 0.37003390951867793,
+    "mean_true": 0.2528077663588619,
+    "n": 1600
+  },
+  "D_denoising": {
+    "raw_excess": {
+      "rmse": 0.07619497955720557,
+      "bias": 0.024479968232598803
+    },
+    "soft_threshold_kappa": 1.5,
+    "soft_threshold": {
+      "rmse": 0.07096301848719336,
+      "bias": 0.0010060722366150598
+    },
+    "per_band_mmse": {
+      "rmse": 0.07429447837179072,
+      "bias": 0.016016290106484022
+    },
+    "raw_ci95": [
+      0.02111411400643141,
+      0.028069283243932874
+    ],
+    "soft_ci95": [
+      -0.002215067064939023,
+      0.004698186732752092
+    ],
+    "n": 1600,
+    "definition": "oracle support; plain excess = max(L - local-linear B, 0); soft = max(L - B - 1.5*sigma_lin, 0); MMSE = per-band Wiener posterior mean with a labelled-simulator prior on V and the window's own noise scale"
+  },
+  "E_prominence_match": {
+    "percentiles": [
+      25,
+      50,
+      75,
+      90
+    ],
+    "sim_positive_db": [
+      7.487503528594971,
+      13.487499237060547,
+      20.200000762939453,
+      26.452502059936528
+    ],
+    "sim_null_db": [
+      0.96875,
+      2.0625009536743164,
+      5.512501239776611,
+      10.215000343322757
+    ],
+    "test_db": [
+      8.95,
+      14.712499999999999,
+      21.7625,
+      27.299999999999997
+    ],
+    "sum_v_over_sum_b_p50": 0.20058369193333472,
+    "test_side_descriptive_only": true,
+    "definition": "per-window median across 250-8000 Hz bands of (max - median) over observed minutes, in dB; test column is descriptive only"
+  },
+  "F_difficulty_grid": {
+    "substrates": [
+      {
+        "name": "sim_v3",
+        "bg_scatter_db": 0.7500000377421863,
+        "support_oracle_rmse": 0.07615683002179678,
+        "true_bg_rmse": 0.00043033023547147775,
+        "shipped_pooled_rmse": 0.14722869897962387,
+        "support_cost_factor": 1.9332304001819098,
+        "all_k_star": 0.849439347008824,
+        "v3_l123_pooled_rmse": 0.16011816987781055
+      },
+      {
+        "name": "v6_scale2",
+        "bg_scatter_db": 1.4000017428986915,
+        "support_oracle_rmse": 0.16160158580555625,
+        "true_bg_rmse": 0.0007669340165288334,
+        "shipped_pooled_rmse": 0.25374987613551464,
+        "support_cost_factor": 1.5702189732273661,
+        "all_k_star": 0.47272816723348715,
+        "v3_l123_pooled_rmse": 0.2402633645397752
+      },
+      {
+        "name": "v6_scale3",
+        "bg_scatter_db": 2.1000024494014085,
+        "support_oracle_rmse": 0.206703335872689,
+        "true_bg_rmse": 0.0008441581037190373,
+        "shipped_pooled_rmse": 0.3347054428563982,
+        "support_cost_factor": 1.6192551583325545,
+        "all_k_star": 0.26341978655586484,
+        "v3_l123_pooled_rmse": 0.3089065667363946
+      }
+    ],
+    "findings": [
+      "family ranking is stable across the grid; v3_l23 stays the shipped reference",
+      "v3_l123 overtakes the shipped lengths only on the harder substrates (0.240 vs 0.254 at scale2, 0.309 vs 0.335 at scale3) but is 8.8% worse on sim_v3",
+      "the all-rows OLS optimum falls 0.849 -> 0.473 -> 0.263, so k=0.35 is calibrated for a substrate easier than the grid's top",
+      "the support lever persists: 1.93 / 1.57 / 1.62"
+    ]
+  },
+  "G_map_absorption": {
+    "deployed_sim_v3_pooled": 0.1771345730930606,
+    "shipped_raw_worst_pooled": 0.33470555969229354,
+    "best_raw_config": "k1.5_l123_m3",
+    "best_raw_worst_pooled": 0.2873076432989476,
+    "raw_worst_improvement_pct": 14.161078303246743,
+    "deployed_improvement_pct": {
+      "sim_v3": 0.0,
+      "v6_scale2": 0.4259762822269253,
+      "v6_scale3": 1.1784949691897695
+    },
+    "deployed_hardest_improvement_pct": 1.1784949691897695,
+    "oracle_ceiling_max_improvement_pct": 1.298183947843301,
+    "pos_corr_before": 0.46021948625601666,
+    "pos_corr_after": 0.4614791394092025,
+    "definition": "v4 (noise-aware magnitude + top-m marginalisation) versus the shipped SBD v3; raw = no deployed map, deployed = shipped k=0.35 map, oracle = per-substrate affine ceiling"
+  },
+  "H_known_shape": {
+    "true_shape_rmse_min": 0.018731028157130982,
+    "true_shape_rmse_max": 0.0246917308108783,
+    "bank_shape_rmse_min": 0.05900653588578749,
+    "bank_shape_rmse_max": 0.07999923345548136,
+    "bank_template_rmse_min": 0.07132649670517688,
+    "bank_template_rmse_max": 0.07999923345548136,
+    "bank_fit_rmse_min": 0.05900653588578749,
+    "bank_fit_rmse_max": 0.06601999711242205,
+    "oracle_bg_true_shape_rmse": 0.0008398659146384066,
+    "oracle_bg_bank_fit_rmse": 0.0003493105223283706,
+    "clip_top1_min": 0.03333333333333333,
+    "clip_top1_max": 0.05,
+    "n_windows": 120,
+    "n_clips": 60,
+    "chance_top1": 0.016666666666666666,
+    "definition": "oracle support, fitted background models only: true passage spectrum (template:true) versus the declared bank (template:bank / fit:bank); the oracle-background rows isolate the background; clip top-1 is the declared-bank identification rate"
+  }
+}

@@ -1,0 +1,40 @@
+name: Public write-up verification
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    # Python 3.14.4 is published for the 24.04 runner image.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.14.4
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.14.4"
+
+      - name: Install pinned dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Public repository audit
+        run: |
+          python3 src/artifact_audit.py --scope public \
+            --out-md /tmp/public-artifacts.md
+
+      - name: Extract and audit the delivered package
+        run: |
+          rm -rf /tmp/writeup-package
+          mkdir -p /tmp/writeup-package
+          python3 -m zipfile -e writeup_code.zip /tmp/writeup-package
+          python3 /tmp/writeup-package/src/artifact_audit.py \
+            --scope package --root /tmp/writeup-package \
+            --pdf "$GITHUB_WORKSPACE/writeup_underwater_vessel_noise.pdf" \
+            --pins "$GITHUB_WORKSPACE/artifact_pins.json" \
+            --zip "$GITHUB_WORKSPACE/writeup_code.zip" \
+            --out-md /tmp/package-artifacts.md

@@ -6,7 +6,18 @@ constraints. It exists to keep `ARTIFACTS.md` and `R6_RUNLOG.md` from drifting
 into duplicate, contradictory claims.
 
 Usage:
-  python3 src/artifact_audit.py [--out-md ARTIFACTS.md] [--out-json artifacts_manifest.json]
+  python3 src/artifact_audit.py [--scope full|public|package]
+    [--out-md ARTIFACTS.md] [--out-json artifacts_manifest.json]
+    [--root ROOT] [--pins artifact_pins.json]
+    [--pdf sibling.pdf] [--zip sibling.zip]
+
+Scopes:
+  full    private pre-handover manifest over tracked and local artifacts.
+  public  published write-up repository contract; private submissions are not
+          applicable. Verifies pins, support files, PDF/ZIP structural checks,
+          and fresh byte-identical PDF/ZIP rebuilds.
+  package extracted writeup_code.zip contract; optionally checks a sibling PDF
+          and pins without requiring the ZIP to contain itself.
 """
 from __future__ import annotations
 
@@ -134,6 +145,8 @@ WRITEUP_SRC_MODULES = [
     "phase3_bg_cov.py",
     "phase3_baseline.py",
     "phase3_diagnostics.py",
+    "phase3_sbd4.py",
+    "bounds_analysis.py",
     "v13_inversion.py",
     "validate_submission.py",
     "build_v13_submission.py",
@@ -142,7 +155,7 @@ WRITEUP_SRC_MODULES = [
     "artifact_audit.py",
     "tc_extent_corroboration.py",
 ]
-WRITEUP_ZIP_DATA_FILES = ["numbers.json", "phase3_numbers.json"]
+WRITEUP_ZIP_DATA_FILES = ["numbers.json", "phase3_numbers.json", "bounds.json"]
 WRITEUP_ZIP_FIGS = [
     "figs/fig6_transfer.png",
     "figs/fig2_map.png",
@@ -166,25 +179,61 @@ def pdf_image_count(path: Path) -> int:
     return len(re.findall(rb"/Subtype\s*/Image", raw))
 
 
-def pdf_rebuilds_identically(pdf_path: Path) -> tuple[bool, str]:
-    """Regenerate the write-up PDF from the repository's own inputs.
+def _relative_to(path: Path, root: Path) -> str:
+    try:
+        return path.resolve().relative_to(root.resolve()).as_posix()
+    except ValueError:
+        return path.as_posix()
+
+
+def zip_rebuilds_identically(root: Path, zip_path: Path) -> tuple[bool, str]:
+    """Rebuild the packaged ZIP from `root` in a temp dir and compare bytes."""
+    script = root / "src" / "package_writeup.py"
+    if not script.exists():
+        return False, "package builder missing: src/package_writeup.py"
+    with tempfile.TemporaryDirectory() as tmp:
+        out = Path(tmp) / "rebuilt.zip"
+        proc = subprocess.run(
+            [sys.executable, str(script), "--out", str(out)],
+            cwd=str(root), capture_output=True, text=True,
+        )
+        if proc.returncode != 0:
+            tail = (proc.stderr or proc.stdout).strip().splitlines()[-1:]
+            return False, f"ZIP rebuild failed: {tail[0] if tail else 'no output'}"
+        if not out.exists():
+            return False, "ZIP rebuild produced no output file"
+        delivered_md5 = hashlib.md5(zip_path.read_bytes()).hexdigest()
+        rebuilt_md5 = hashlib.md5(out.read_bytes()).hexdigest()
+    if delivered_md5 == rebuilt_md5:
+        return True, f"rebuilt from this checkout: md5 {rebuilt_md5}"
+    return False, (f"delivered md5 {delivered_md5} differs from rebuilt "
+                   f"md5 {rebuilt_md5}")
+
+
+def pdf_rebuilds_identically(pdf_path: Path, root: Path | None = None,
+                             bounds: Path | None = None) -> tuple[bool, str]:
+    """Regenerate the write-up PDF from a repository's own inputs.
 
     The delivered document must be reproducible byte-for-byte from the shipped
-    numbers and figures, exactly as the submission files are. `writeup_pdf.py`
-    runs ReportLab in its invariant mode, so two runs over the same inputs
-    produce the same bytes; this check proves that the delivered file is one
-    of those runs rather than a hand-edited or stale build.
+    numbers, bounds and figures, exactly as the submission files are.
+    `writeup_pdf.py` runs ReportLab in its invariant mode, so two runs over the
+    same inputs produce the same bytes; this check proves that the delivered
+    file is one of those runs rather than a hand-edited or stale build.
 
     Returns (ok, detail). A missing input is reported as a failure with the
-    reason, never silently skipped.
+    reason, never silently skipped. `bounds` is passed explicitly because the
+    delivered package stores it as top-level `bounds.json`.
     """
-    numbers = ROOT / "Data" / "phase1" / "writeup" / "numbers.json"
-    phase3 = ROOT / "Data" / "phase1" / "phase3" / "writeup_numbers.json"
-    figs = ROOT / "Data" / "phase1" / "writeup" / "figs"
-    script = ROOT / "src" / "writeup_pdf.py"
-    missing = [p for p in (numbers, phase3, script) if not p.exists()]
+    root = root or ROOT
+    base = root / "Data" / "phase1" / "writeup"
+    numbers = base / "numbers.json"
+    phase3 = root / "Data" / "phase1" / "phase3" / "writeup_numbers.json"
+    bounds = bounds or (base / "bounds.json")
+    figs = base / "figs"
+    script = root / "src" / "writeup_pdf.py"
+    missing = [p for p in (numbers, phase3, bounds, script) if not p.exists()]
     if missing or not figs.is_dir():
-        absent = ", ".join(str(p.relative_to(ROOT)) for p in missing) or "figs"
+        absent = ", ".join(_relative_to(p, root) for p in missing) or "figs"
         return False, f"rebuild inputs missing: {absent}"
     with tempfile.TemporaryDirectory() as tmp:
         out = Path(tmp) / "rebuild.pdf"
@@ -192,19 +241,57 @@ def pdf_rebuilds_identically(pdf_path: Path) -> tuple[bool, str]:
             [sys.executable, str(script),
              "--numbers", str(numbers),
              "--phase3-num", str(phase3),
+             "--bounds", str(bounds),
              "--figs", str(figs),
              "--out", str(out)],
-            cwd=str(ROOT), capture_output=True, text=True,
+            cwd=str(root), capture_output=True, text=True,
         )
         if proc.returncode != 0:
             tail = (proc.stderr or proc.stdout).strip().splitlines()[-1:]
             return False, f"rebuild failed: {tail[0] if tail else 'no output'}"
+        if not out.exists():
+            return False, "PDF rebuild produced no output file"
         rebuilt = hashlib.md5(out.read_bytes()).hexdigest()
     delivered = hashlib.md5(pdf_path.read_bytes()).hexdigest()
     if rebuilt == delivered:
         return True, f"rebuilt from the shipped inputs: md5 {rebuilt}"
     return False, (f"rebuilt md5 {rebuilt} differs from the delivered "
                    f"md5 {delivered}")
+
+
+def package_pdf_rebuilds_identically(pdf_path: Path, root: Path) -> tuple[bool, str]:
+    """Rebuild the PDF from an extracted package's top-level inputs."""
+    numbers = root / "numbers.json"
+    phase3 = root / "phase3_numbers.json"
+    bounds = root / "bounds.json"
+    figs = root / "figs"
+    script = root / "src" / "writeup_pdf.py"
+    missing = [p for p in (numbers, phase3, bounds, script) if not p.exists()]
+    if missing or not figs.is_dir():
+        absent = ", ".join(_relative_to(p, root) for p in missing) or "figs"
+        return False, f"rebuild inputs missing: {absent}"
+    with tempfile.TemporaryDirectory() as tmp:
+        out = Path(tmp) / "rebuild.pdf"
+        proc = subprocess.run(
+            [sys.executable, str(script),
+             "--numbers", str(numbers),
+             "--phase3-num", str(phase3),
+             "--bounds", str(bounds),
+             "--figs", str(figs),
+             "--out", str(out)],
+            cwd=str(root), capture_output=True, text=True,
+        )
+        if proc.returncode != 0:
+            tail = (proc.stderr or proc.stdout).strip().splitlines()[-1:]
+            return False, f"rebuild failed: {tail[0] if tail else 'no output'}"
+        if not out.exists():
+            return False, "PDF rebuild produced no output file"
+        rebuilt = hashlib.md5(out.read_bytes()).hexdigest()
+    delivered = hashlib.md5(pdf_path.read_bytes()).hexdigest()
+    if rebuilt == delivered:
+        return True, f"rebuilt from the extracted package: md5 {rebuilt}"
+    return False, (f"delivered md5 {delivered} differs from rebuilt "
+                   f"md5 {rebuilt}")
 
 
 def zip_members(path: Path) -> tuple[list[str], list[str]]:
@@ -290,7 +377,7 @@ def load_pins() -> dict[str, str]:
     return {k: str(v).lower() for k, v in data.items() if not k.startswith("_")}
 
 
-def artifacts() -> list[Artifact]:
+def _full_artifacts() -> list[Artifact]:
     pins = load_pins()
     return [
         Artifact(
@@ -329,13 +416,14 @@ def artifacts() -> list[Artifact]:
             path="submission_v17.csv",
             role="SBD v3 estimator shares shrunk toward the a-priori prior mean",
             status=(
-                "built and validated 2026-12-01; the intended upload under the "
-                "amended gates (D6/D7). Regenerates bit-for-bit from src/."
+                "uploaded 2026-12-01; public 0.786469966; judged slot 2 by "
+                "default, replaced only under D15. Regenerates bit-for-bit from src/."
             ),
             generator="src/phase3_submit.py (estimator in src/phase3_baseline.py, "
                       "covariance in src/phase3_bg_cov.py)",
             seed="20261201 (covariance) / simulator 20261129 (shrinkage calibration)",
             rows="1,500 test + 2,200 simulator + 600 SA null",
+            public="0.786469966",
             expected_md5="f4dc462df018e9182cecc09bf0157fe1",
             validate=True,
             note=(
@@ -411,12 +499,13 @@ def artifacts() -> list[Artifact]:
             path="submission_v18.csv",
             role="pre-declared shrinkage grid member (k=0.35)",
             status=(
-                "built and pre-registered under decision D9; not yet uploaded at "
-                "the time of the 2026-12-03 audit. Regenerates bit-for-bit from src/."
+                "uploaded 2026-12-03; public 0.795307093; best public score we "
+                "hold and judged slot 1. Regenerates bit-for-bit from src/."
             ),
             generator="src/phase3_submit.py --k 0.35",
             seed="20261201 (covariance) / simulator 20261129",
             rows="1,500 test",
+            public="0.795307093",
             expected_md5="e2b2850b5589223fbdfda6f066b8f6c6",
             validate=True,
             note=(
@@ -477,6 +566,34 @@ def artifacts() -> list[Artifact]:
                 "invariance 1.47e-09, build 51 s. Gates in "
                 "submission_v21_meta.json; plan in "
                 "Data/phase1/trackC/tc_submission_plan.json."
+            ),
+        ),
+        Artifact(
+            path="submission_v22.csv",
+            role="Track S candidate: the shipped SBD v3 estimator under the "
+                 "difficulty-grid-robust shrinkage map (k=0.235)",
+            status=(
+                "built 2026-12-04; upload decision open (replaces v17 in the "
+                "judged pair only if it scores higher on the public "
+                "leaderboard). The raw estimator is UNCHANGED - this file is "
+                "built through predict_v3 - so this is a map-only "
+                "variant in the D9 grid-member pattern. Regenerates from src/."
+            ),
+            generator="src/phase3_submit.py --k 0.235",
+            seed="20261201 (covariance) / simulator 20261129",
+            rows="1,500 test",
+            expected_md5="779cc12c0b26cc3fb895682047e8e94f",
+            validate=True,
+            note=(
+                "k derived train-side by src/trackS_s1_deployed.py: argmin over "
+                "k of the WORST-CASE pooled RMSE of clip(0.1482 + k*(raw-0.1482)) "
+                "across the declared difficulty grid (sim_v3 0.75 dB, sim_v6 "
+                "scale2 1.40 dB, scale3 2.10 dB; src/sim_faithful_v6.py). "
+                "Per-substrate optima 0.825/0.425/0.235; shipped k=0.35 sits "
+                "between scale2 and scale3. test mean 0.1755 / sd 0.0512, level "
+                "invariance 1.67e-16, build 33 s. No test row and no leaderboard "
+                "value enters the derivation (R1/R3); the recorded-and-unused "
+                "LB-implied k*~0.22 (D10) was not used."
             ),
         ),
         Artifact(
@@ -548,22 +665,23 @@ def artifacts() -> list[Artifact]:
             role="E9 passage-extent research track: run-length observable and gate "
                  "arithmetic for the whole-clip substrate",
             status=(
-                "measured 2026-12-04; NEGATIVE RESULT: the passage-extent "
-                "hypothesis is rejected as the explanation of the simulator-to-test "
-                "transfer gap, and the pre-declared upload gate G1 fails, so no "
-                "candidate file was built and nothing was uploaded"
+                "measured 2026-12-04; NEGATIVE-NO-UPLOAD RESULT: the "
+                "pre-declared upload gate G1 fails on the whole-clip "
+                "substrate, so no candidate file was built and nothing was "
+                "uploaded; the passage-extent hypothesis remains unresolved"
             ),
             generator="src/tc_extent_corroboration.py",
             seed="sim_v3 20261129 / sim_v5 20261204",
             rows="1,500 test (descriptive) + 1,600 + 1,600 simulator positives",
             note=(
-                "The whole-clip substrate is measurably closer to the test's "
-                "run-length shape (total-variation 0.135 vs 0.280) yet the "
-                "shipped estimator's raw pooled RMSE rises 0.1472 -> 0.1694 and "
-                "the best candidate reaches only 0.1687 against the <= 0.09 gate. "
-                "The variant was declared a priori and built before any test-side "
-                "measurement (guardrails G-R1/G-R2), so the test column corroborates "
-                "a train-side decision rather than making one."
+                "The whole-clip substrate is measurably closer to the rebuilt "
+                "window-normalised run-length observable (total-variation "
+                "0.135 vs 0.280), yet the shipped estimator's raw pooled RMSE "
+                "rises 0.1472 -> 0.1694 and the best candidate reaches only "
+                "0.1687 against the <= 0.09 gate. The substrates are "
+                "independently seeded, so this is a sensitivity check rather "
+                "than a paired one-degree-of-freedom intervention; no test "
+                "quantity was fitted to choose the variant."
             ),
         ),
         Artifact(
@@ -621,11 +739,18 @@ def artifacts() -> list[Artifact]:
                 "provenance). The 2026-12-04 revision describes the shipped "
                 "estimator, adds the time-resolved and selected-example "
                 "figures, documents the E9 passage-extent negative result, and "
-                "removes two leaderboard-derived constants. As of 2026-12-04 "
+                "removes two leaderboard-derived constants. The same day's "
+                "enrichment replaces section 7's prose with eight measured "
+                "bounds A-H (Table 2), regenerated by `src/bounds_analysis.py` "
+                "into `Data/phase1/writeup/bounds.json` and read by the builder. "
+                "As of 2026-12-04 "
                 "the md5 IS pinned: `writeup_pdf.py` runs reportlab in its "
                 "invariant mode, so the document is byte-reproducible from the "
-                "shipped numbers and figures, and the audit's "
-                "'rebuilds byte-identically' check proves it on every run."
+                "shipped numbers, bounds and figures, and the audit's "
+                "'rebuilds byte-identically' check proves it on every run. The "
+                "2026-12-05 release correction narrows unsupported claims "
+                "(hidden-test constant range, E2c channel exclusion, E9 causal "
+                "rejection) without changing any metric or judged file."
             ),
         ),
         Artifact(
@@ -638,8 +763,9 @@ def artifacts() -> list[Artifact]:
             kind="zip",
             expected_md5=pins.get("writeup_code.zip", ""),
             note=(
-                "Self-contained by construction: 17 `src/` helper modules, both "
-                "write-up scripts, `numbers.json`, `phase3_numbers.json`, the six "
+                "Self-contained by construction: 19 `src/` helper modules, both "
+                "write-up scripts, `numbers.json`, `phase3_numbers.json`, "
+                "`bounds.json` (section 7's bounds A-H), the six "
                 "figures and a pinned `requirements.txt`. The 2026-11-30 upload was "
                 "md5 059df79a1a75495f3af68e026aa6df6d with 9 entries and no `src/` "
                 "modules; the unresolved-import check below is what prevents that "
@@ -656,6 +782,91 @@ def artifacts() -> list[Artifact]:
     ]
 
 
+PUBLIC_DELIVERABLES = [
+    "writeup_underwater_vessel_noise.pdf",
+    "writeup_code.zip",
+]
+PUBLIC_SUPPORT_FILES = [
+    "artifact_pins.json",
+    "requirements.txt",
+    "pyproject.toml",
+    "README.md",
+    "writeup_code_README.md",
+    "Data/phase1/writeup/numbers.json",
+    "Data/phase1/writeup/bounds.json",
+    "Data/phase1/phase3/writeup_numbers.json",
+    *[f"Data/phase1/writeup/figs/{Path(fig).name}"
+     for fig in WRITEUP_ZIP_FIGS],
+    *[f"src/{m}" for m in WRITEUP_SRC_MODULES],
+    "src/package_writeup.py",
+]
+
+
+PACKAGE_TOP_LEVEL_MODULES = [
+    "writeup_analysis.py",
+    "writeup_pdf.py",
+]
+PACKAGE_REQUIRED_FILES = [
+    "README.md",
+    "requirements.txt",
+    "numbers.json",
+    "phase3_numbers.json",
+    "bounds.json",
+    *PACKAGE_TOP_LEVEL_MODULES,
+    *WRITEUP_ZIP_FIGS,
+    *[f"src/{m}" for m in WRITEUP_SRC_MODULES],
+]
+
+
+def missing_package_files(root: Path) -> list[str]:
+    return [rel for rel in PACKAGE_REQUIRED_FILES if not (root / rel).exists()]
+
+
+def unresolved_local_imports_in_dir(root: Path) -> list[str]:
+    """Required local modules of the extracted package that are absent."""
+    expected = {
+        m[:-3] if m.endswith(".py") else m
+        for m in PACKAGE_TOP_LEVEL_MODULES + WRITEUP_SRC_MODULES
+    }
+    missing: list[str] = []
+    for module in sorted(expected):
+        if not ((root / f"{module}.py").exists()
+                or (root / "src" / f"{module}.py").exists()):
+            missing.append(module)
+    return missing
+
+
+def artifacts(scope: str = "full") -> list[Artifact]:
+    """Return the artifact table appropriate to the requested audit scope.
+
+    `full` is the private pre-handover manifest. `public` reduces the table to
+    the two published deliverables, while the public checks themselves still
+    verify the pins, package payload, PDF rebuild and ZIP rebuild. `package`
+    validates an extracted ZIP and uses no artifact table.
+    """
+    if scope == "full":
+        return _full_artifacts()
+    if scope == "public":
+        full = _full_artifacts()
+        return [a for a in full if a.path in PUBLIC_DELIVERABLES]
+    if scope == "package":
+        return []
+    raise ValueError(f"unknown audit scope: {scope}")
+
+
+def missing_public_support_files(root: Path) -> list[str]:
+    missing: list[str] = []
+    for rel in PUBLIC_SUPPORT_FILES:
+        if not (root / rel).exists():
+            missing.append(rel)
+    return missing
+
+
+def load_pins_from(path: Path) -> dict[str, str]:
+    data = json.loads(path.read_text())
+    return {k: v for k, v in data.items() if not k.startswith("_")}
+
+
 def md_escape(value: str) -> str:
     return value.replace("|", "\\|").replace("\n", " ")
 
@@ -664,11 +875,74 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out-md", default="ARTIFACTS.md")
     ap.add_argument("--out-json", default="")
+    ap.add_argument(
+        "--scope", choices=("full", "public", "package"), default="full",
+        help=(
+            "full: private pre-handover manifest; public: published write-up "
+            "repository; package: extracted writeup_code.zip"
+        ),
+    )
+    ap.add_argument("--root", default="",
+                    help="root to audit instead of the repository running this script")
+    ap.add_argument("--pins", default="",
+                    help="path to artifact_pins.json for full/public scopes")
+    ap.add_argument("--pdf", default="",
+                    help="external PDF for package scope")
+    ap.add_argument("--zip", default="",
+                    help="external ZIP for package scope")
     args = ap.parse_args()
 
-    audit = Audit(paths=artifacts())
+    root = Path(args.root).resolve() if args.root else ROOT
+    audit = Audit(paths=artifacts(args.scope))
+
+    if args.scope in {"full", "public"}:
+        pins_path = (Path(args.pins).resolve() if args.pins
+                     else root / "artifact_pins.json")
+        if pins_path.exists():
+            try:
+                pins = load_pins_from(pins_path)
+            except Exception as exc:  # noqa: BLE001 - recorded, not raised
+                pins = {}
+                audit.check("artifact_pins.json parses", False, str(exc))
+            for art in audit.paths:
+                if art.path in pins:
+                    art.expected_md5 = pins[art.path].lower()
+            audit.check(
+                "artifact_pins.json exists",
+                True,
+                f"pins read from {_relative_to(pins_path, root)}",
+            )
+            for name in PUBLIC_DELIVERABLES:
+                if any(a.path == name for a in audit.paths):
+                    pin = pins.get(name, "")
+                    if pin:
+                        art = next(a for a in audit.paths if a.path == name)
+                        got = hashes(root / art.path)[1].lower() \
+                            if (root / art.path).exists() else "-"
+                        audit.check(
+                            f"{name} pin is present",
+                            bool(pin),
+                            f"expected {pin}, found {got}",
+                        )
+        else:
+            audit.check(
+                "artifact_pins.json exists",
+                False,
+                f"missing {_relative_to(pins_path, root)}",
+            )
+
+        if args.scope == "public":
+            missing = missing_public_support_files(root)
+            audit.check(
+                "public write-up support files",
+                not missing,
+                (", ".join(missing) if missing
+                 else f"{len(PUBLIC_SUPPORT_FILES)} required files present"),
+            )
+
+    # Artifact bytes, pins and submission-format checks.
     for art in audit.paths:
-        path = ROOT / art.path
+        path = root / art.path
         sha256 = md5 = "-"
         size = -1
         if path.exists():
@@ -695,8 +969,8 @@ def main() -> None:
         art.sha256 = sha256
         art.size = size
 
-    replay_path = ROOT / "Data/phase1/v15_legacy_replay/correctness_check.json"
-    if replay_path.exists():
+    replay_path = root / "Data/phase1/v15_legacy_replay/correctness_check.json"
+    if args.scope == "full" and replay_path.exists():
         replay = json.loads(replay_path.read_text())
         fr = replay.get("feature_replay") or {}
         audit.check(
@@ -713,8 +987,8 @@ def main() -> None:
                 and abs(got - expected) <= 0.005,
                 f"RMSE {got} vs recorded {expected}",
             )
-    exact_replay_path = ROOT / "Data/phase1/v15_replay_audit/correctness_check.json"
-    if exact_replay_path.exists():
+    exact_replay_path = root / "Data/phase1/v15_replay_audit/correctness_check.json"
+    if args.scope == "full" and exact_replay_path.exists():
         replay = json.loads(exact_replay_path.read_text())
         fr = replay.get("feature_replay") or {}
         # The exact family cannot be replayed; the mismatch is a *closed* gap
@@ -731,7 +1005,7 @@ def main() -> None:
     # Structural verification of the write-up deliverables. Descriptive
     # metadata in the manifest is measured here, not written by hand.
     for art in audit.paths:
-        path = ROOT / art.path
+        path = root / art.path
         if not path.exists():
             continue
         if art.kind == "pdf":
@@ -759,14 +1033,23 @@ def main() -> None:
                 f"plus {image_objects - figures} alpha masks; expected "
                 f"{len(WRITEUP_ZIP_FIGS)} figures",
             )
-            rebuild_ok, rebuild_detail = pdf_rebuilds_identically(path)
+            bounds = root / "Data" / "phase1" / "writeup" / "bounds.json"
+            rebuild_ok, rebuild_detail = pdf_rebuilds_identically(path, root, bounds)
             audit.check(
                 f"{art.path} rebuilds byte-identically",
                 rebuild_ok,
                 rebuild_detail,
             )
         elif art.kind == "zip":
-            entries, files = zip_members(path)
+            try:
+                entries, files = zip_members(path)
+            except zipfile.BadZipFile:
+                audit.check(
+                    f"{art.path} entry count",
+                    False,
+                    "not a valid ZIP archive",
+                )
+                continue
             art.entries, art.zip_files = len(entries), len(files)
             art.rows = f"{len(entries)} entries, {len(files)} files, " \
                        f"{len(WRITEUP_SRC_MODULES)} src modules"
@@ -788,24 +1071,122 @@ def main() -> None:
                 and all(f in files for f in WRITEUP_ZIP_FIGS),
                 f"{', '.join(WRITEUP_ZIP_DATA_FILES + WRITEUP_ZIP_FIGS)}",
             )
-            unresolved = unresolved_local_imports(path, ROOT / "src")
+            unresolved = unresolved_local_imports(path, root / "src")
             audit.check(
                 f"{art.path} is self-contained",
                 not unresolved,
                 "; ".join(unresolved) if unresolved else "no unresolved src imports",
             )
+            zip_ok, zip_detail = zip_rebuilds_identically(root, path)
+            audit.check(
+                f"{art.path} rebuilds byte-identically",
+                zip_ok,
+                zip_detail,
+            )
+
+    if args.scope == "package":
+        package_root = root
+        missing = missing_package_files(package_root)
+        audit.check(
+            "package required files",
+            not missing,
+            (", ".join(missing) if missing
+             else f"{len(PACKAGE_REQUIRED_FILES)} required files present"),
+        )
+        unresolved = unresolved_local_imports_in_dir(package_root)
+        audit.check(
+            "package local modules are present",
+            not unresolved,
+            "; ".join(unresolved) if unresolved else "all required local modules present",
+        )
+        if args.pdf:
+            pdf_path = Path(args.pdf).resolve()
+            if not pdf_path.exists():
+                audit.check("external PDF exists", False,
+                            f"missing {_relative_to(pdf_path, package_root)}")
+            else:
+                _sha, md5, size = hashes(pdf_path)
+                audit.check("external PDF exists", True, f"{size} bytes")
+                pins_path = (Path(args.pins).resolve() if args.pins
+                             else package_root / "artifact_pins.json")
+                if pins_path.exists():
+                    pins = load_pins_from(pins_path)
+                    expected = pins.get("writeup_underwater_vessel_noise.pdf", "")
+                    audit.check(
+                        "external PDF md5 pin",
+                        bool(expected) and md5.lower() == expected.lower(),
+                        f"expected {expected or '-'}, found {md5}",
+                    )
+                else:
+                    audit.check("artifact_pins.json exists", False,
+                                f"missing {_relative_to(pins_path, package_root)}")
+                pkg_ok, pkg_detail = package_pdf_rebuilds_identically(
+                    pdf_path, package_root)
+                audit.check(
+                    "external PDF rebuilds byte-identically",
+                    pkg_ok,
+                    pkg_detail,
+                )
+        if args.zip:
+            zip_path = Path(args.zip).resolve()
+            if zip_path.exists():
+                entries, files = zip_members(zip_path)
+                audit.check(
+                    "external ZIP payload",
+                    all(f in files for f in WRITEUP_ZIP_DATA_FILES)
+                    and all(f in files for f in WRITEUP_ZIP_FIGS)
+                    and all(f"src/{m}" in files for m in WRITEUP_SRC_MODULES),
+                    f"{len(entries)} entries, {len(files)} files",
+                )
+                unresolved_zip = unresolved_local_imports(zip_path, package_root / "src")
+                audit.check(
+                    "external ZIP is self-contained",
+                    not unresolved_zip,
+                    "; ".join(unresolved_zip) if unresolved_zip
+                    else "no unresolved src imports",
+                )
+            else:
+                audit.check("external ZIP exists", False,
+                            f"missing {_relative_to(zip_path, package_root)}")
 
     failures = [c for c in audit.checks if c["status"] == "FAIL"]
     stamp = datetime.now(UTC).isoformat(timespec="seconds")
+    if args.scope == "public":
+        title = "# Public write-up artifact manifest"
+        intro = [
+            "",
+            "Generated by `src/artifact_audit.py --scope public`; do not edit by hand.",
+            "",
+            "This is the public reviewer contract. It verifies only the published",
+            "write-up deliverables, their external pins, public inputs, package",
+            "payload, and byte-identical rebuilds. Private submission artifacts are",
+            "out of scope for the public repository.",
+        ]
+    elif args.scope == "package":
+        title = "# Extracted write-up package manifest"
+        intro = [
+            "",
+            "Generated by `src/artifact_audit.py --scope package`; do not edit by hand.",
+            "",
+            "This validates the delivered `writeup_code.zip` after extraction. It does",
+            "not require the ZIP to contain itself, and it accepts an explicitly",
+            "supplied sibling PDF/pins for hash and rebuild checks.",
+        ]
+    else:
+        title = "# Authoritative artifact manifest"
+        intro = [
+            "",
+            "Generated by `src/artifact_audit.py`; do not edit by hand.",
+            "",
+            "This file distinguishes delivered artefacts from diagnostics and",
+            "records the current R6 reproducibility guard. Competition data, derived",
+            "local caches, and generated submissions are not committed. The markdown",
+            "manifest is deterministic and contains no generation timestamp.",
+        ]
+
     lines = [
-        "# Authoritative artifact manifest",
-        "",
-        "Generated by `src/artifact_audit.py`; do not edit by hand.",
-        "",
-        "This file distinguishes delivered artefacts from diagnostics and",
-        "records the current R6 reproducibility guard. Competition data, derived",
-        "local caches, and generated submissions are not committed. The markdown",
-        "manifest is deterministic and contains no generation timestamp.",
+        title,
+        *intro,
         "",
         "## Artifact status",
         "",
@@ -837,42 +1218,45 @@ def main() -> None:
     ]
     for c in audit.checks:
         lines.append(f"| {c['check']} | {c['status']} | {md_escape(c['detail'])} |")
-    lines += [
-        "",
-        "## Authoritative path distinctions",
-        "",
-        "- `Data/phase1/v13_sub/` belongs to the uploaded fixed-two-minute v13",
-        "  estimator built by `src/build_v13_submission.py`.",
-        "- `Data/phase1/v13/` belongs to the threshold-length diagnostic from",
-        "  `src/v13_inversion.py`; its metrics are not the submitted metrics.",
-        "- `Data/phase1/v14_sub/` belongs to the retired blend estimator.",
-        "- `Data/phase1/trackC/` belongs to the Track C measurements (E1-E7):",
-        "  the archive audits, the background bound, the support and family",
-        "  sweeps, and the cached raw estimates. The scripts are the authority;",
-        "  these JSONs are their recorded outputs.",
-        "- `Data/phase1/v15_legacy_replay/` proves the first learned v12 family",
-        "  is reproducible through `legacy_block_decomposition_features`.",
-        "- `Data/phase1/v15_replay_audit/` belongs to the exact-variant v15",
-        "  reproducibility guard. Its value-mismatch result is a *closed* gap:",
-        "  the exact family was retired on "
-        f"{EXACT_FAMILY_RETIRING['decided_on']}.",
-        f"- `{EXACT_FAMILY_RETIRING['path']}/` is retired; its caches are",
-        "  cited by no submission, evaluation, or write-up number.",
-        "",
-        "## Incumbent provenance",
-        "",
-        "`submission.csv` is protected on disk and is not generated by any script",
-        "in `src/`; no generator is recoverable (checked 2026-12-01 against every",
-        "git ref, every agent checkpoint commit, the local session store, and the",
-        "whole filesystem). Per the competition rules the participant may choose",
-        "the two submissions judged on the private leaderboard, so the incumbent",
-        "is **excluded from the judged pair (decision 2026-12-01)** and the two",
-        "judged submissions are both regenerable by `src/` scripts. The file is",
-        "kept as a local fallback and is never overwritten.",
-        "",
-    ]
+
+    if args.scope == "full":
+        lines += [
+            "",
+            "## Authoritative path distinctions",
+            "",
+            "- `Data/phase1/v13_sub/` belongs to the uploaded fixed-two-minute v13",
+            "  estimator built by `src/build_v13_submission.py`.",
+            "- `Data/phase1/v13/` belongs to the threshold-length diagnostic from",
+            "  `src/v13_inversion.py`; its metrics are not the submitted metrics.",
+            "- `Data/phase1/v14_sub/` belongs to the retired blend estimator.",
+            "- `Data/phase1/trackC/` belongs to the Track C measurements (E1-E7):",
+            "  the archive audits, the background bound, the support and family",
+            "  sweeps, and the cached raw estimates. The scripts are the authority;",
+            "  these JSONs are their recorded outputs.",
+            "- `Data/phase1/v15_legacy_replay/` proves the first learned v12 family",
+            "  is reproducible through `legacy_block_decomposition_features`.",
+            "- `Data/phase1/v15_replay_audit/` belongs to the exact-variant v15",
+            "  reproducibility guard. Its value-mismatch result is a *closed* gap:",
+            "  the exact family was retired on "
+            f"{EXACT_FAMILY_RETIRING['decided_on']}.",
+            f"- `{EXACT_FAMILY_RETIRING['path']}/` is retired; its caches are",
+            "  cited by no submission, evaluation, or write-up number.",
+            "",
+            "## Incumbent provenance",
+            "",
+            "`submission.csv` is protected on disk and is not generated by any script",
+            "in `src/`; no generator is recoverable (checked 2026-12-01 against every",
+            "git ref, every agent checkpoint commit, the local session store, and the",
+            "whole filesystem). Per the competition rules the participant may choose",
+            "the two submissions judged on the private leaderboard, so the incumbent",
+            "is **excluded from the judged pair (decision 2026-12-01)** and the two",
+            "judged submissions are both regenerable by `src/` scripts. The file is",
+            "kept as a local fallback and is never overwritten.",
+            "",
+        ]
 
     out_md = Path(args.out_md)
+    out_md.parent.mkdir(parents=True, exist_ok=True)
     out_md.write_text("\n".join(lines), encoding="utf-8")
     print(f"wrote {audit_path_text(out_md)}")
     for c in audit.checks:
@@ -881,6 +1265,7 @@ def main() -> None:
     if args.out_json:
         payload = {
             "generated_utc": stamp,
+            "scope": args.scope,
             "checks": audit.checks,
             "artifacts": [],
         }
@@ -906,7 +1291,6 @@ def main() -> None:
 
     if failures:
         raise SystemExit(1)
-
 
 def audit_path_text(path: Path) -> str:
     try:

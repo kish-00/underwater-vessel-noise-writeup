@@ -11,12 +11,11 @@
     "recorded hash is always exactly the delivered file's hash - in this",
     "repository and in the public write-up repository.",
     "",
-    "`src/artifact_audit.py` reads this file when it is present. A reviewer who",
-    "extracts `writeup_code.zip` on its own will not have it, and the audit",
-    "will report the md5 checks as unavailable rather than wrong; the",
-    "structural checks (entry count, module closure, figure list, byte-identical",
-    "PDF rebuild) all still run."
+    "`src/artifact_audit.py` reads this file when present. A reviewer who extracts",
+    "`writeup_code.zip` on its own can run `--scope package`; the package checks",
+    "verify the payload without requiring the ZIP to contain itself, and an",
+    "explicitly supplied sibling PDF/pins/ZIP enables the hash and rebuild checks."
   ],
-  "writeup_underwater_vessel_noise.pdf": "daa804138d834a93ff5c6c83e4707fee",
-  "writeup_code.zip": "4665e342897b95fa463d369c8099885a"
+  "writeup_underwater_vessel_noise.pdf": "382fd51853af8fbd0acce45d632c6d88",
+  "writeup_code.zip": "e6dbd5f8cf818c0204e4f893e0df3c61"
 }
