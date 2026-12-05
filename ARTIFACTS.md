@@ -12,14 +12,14 @@ out of scope for the public repository.
 | Artifact | Role | Status | Public score | Generator | Seed | Rows | Size |
 |---|---|---|---|---|---|---|---|
 | `writeup_underwater_vessel_noise.pdf` | research write-up deliverable | built and validated | - | src/writeup_pdf.py (numbers from src/writeup_analysis.py) | 20261201 in Data/phase1/writeup/numbers.json | 11 pages, 6 figures | 386,260 bytes |
-| `writeup_code.zip` | write-up code deliverable | built and validated | - | src/package_writeup.py | byte-deterministic: fixed 2026-12-01 member timestamps | 34 entries, 32 files, 19 src modules | 486,319 bytes |
+| `writeup_code.zip` | write-up code deliverable | built and validated | - | src/package_writeup.py | byte-deterministic: fixed 2026-12-01 member timestamps | 34 entries, 32 files, 19 src modules | 486,417 bytes |
 
 ## Hashes
 
 | Artifact | MD5 | SHA-256 |
 |---|---|---|
 | `writeup_underwater_vessel_noise.pdf` | `382fd51853af8fbd0acce45d632c6d88` | `0c0de061da8afb113d305c1ce50bc9b67ae4c5f6a7c1b0009d8f25393f26ec09` |
-| `writeup_code.zip` | `e6dbd5f8cf818c0204e4f893e0df3c61` | `18f40bc598c4c70acc279c0834ff64b11f9e0d3e4ba98e9f3958ac052db8430a` |
+| `writeup_code.zip` | `826c6afaef2b99d8e2aea437cb388927` | `0bce3953217d8430701460b646d0a5987de83da0d75d86afa41fcbf71a8205fc` |
 
 ## Audit checks
 
@@ -27,12 +27,12 @@ out of scope for the public repository.
 |---|---|---|
 | artifact_pins.json exists | PASS | pins read from artifact_pins.json |
 | writeup_underwater_vessel_noise.pdf pin is present | PASS | expected 382fd51853af8fbd0acce45d632c6d88, found 382fd51853af8fbd0acce45d632c6d88 |
-| writeup_code.zip pin is present | PASS | expected e6dbd5f8cf818c0204e4f893e0df3c61, found e6dbd5f8cf818c0204e4f893e0df3c61 |
+| writeup_code.zip pin is present | PASS | expected 826c6afaef2b99d8e2aea437cb388927, found 826c6afaef2b99d8e2aea437cb388927 |
 | public write-up support files | PASS | 34 required files present |
 | writeup_underwater_vessel_noise.pdf exists | PASS | 386260 bytes |
 | writeup_underwater_vessel_noise.pdf md5 | PASS | expected 382fd51853af8fbd0acce45d632c6d88, found 382fd51853af8fbd0acce45d632c6d88 |
-| writeup_code.zip exists | PASS | 486319 bytes |
-| writeup_code.zip md5 | PASS | expected e6dbd5f8cf818c0204e4f893e0df3c61, found e6dbd5f8cf818c0204e4f893e0df3c61 |
+| writeup_code.zip exists | PASS | 486417 bytes |
+| writeup_code.zip md5 | PASS | expected 826c6afaef2b99d8e2aea437cb388927, found 826c6afaef2b99d8e2aea437cb388927 |
 | writeup_underwater_vessel_noise.pdf page count | PASS | 11 page objects (the 2026-11-30 upload had 6; the 2026-12-01 revision added section 7, the 2026-12-03 revision adds section 8, and the 2026-12-04 revision describes the judged SBD v3 estimator and adds the time-resolved and selected-example figures) |
 | writeup_underwater_vessel_noise.pdf figure count | PASS | 12 embedded image objects = 6 figures plus 6 alpha masks; expected 6 figures |
 | writeup_underwater_vessel_noise.pdf rebuilds byte-identically | PASS | rebuilt from the shipped inputs: md5 382fd51853af8fbd0acce45d632c6d88 |
@@ -40,4 +40,4 @@ out of scope for the public repository.
 | writeup_code.zip ships the src helper modules | PASS | 19/19 required modules present |
 | writeup_code.zip ships the write-up inputs | PASS | numbers.json, phase3_numbers.json, bounds.json, figs/fig6_transfer.png, figs/fig2_map.png, figs/fig1_baseline.png, figs/fig4_variability.png, figs/fig3_monthly.png, figs/fig5_examples.png |
 | writeup_code.zip is self-contained | PASS | no unresolved src imports |
-| writeup_code.zip rebuilds byte-identically | PASS | rebuilt from this checkout: md5 e6dbd5f8cf818c0204e4f893e0df3c61 |
+| writeup_code.zip rebuilds byte-identically | PASS | rebuilt from this checkout: md5 826c6afaef2b99d8e2aea437cb388927 |

@@ -16,15 +16,29 @@ that the public PDF and ZIP match those pins, that the public ZIP payload is
 complete, that the PDF rebuilds byte-identically from the shipped inputs, and that
 the ZIP rebuilds byte-identically from this checkout.
 
+In this repository, the PDF inputs live under `Data/phase1/`:
+
 ```
-python3 src/writeup_pdf.py --numbers numbers.json --phase3-num phase3_numbers.json \
-    --bounds bounds.json --figs figs --out rebuilt.pdf   # identical bytes to the delivered PDF
+python3 src/writeup_pdf.py \
+    --numbers Data/phase1/writeup/numbers.json \
+    --phase3-num Data/phase1/phase3/writeup_numbers.json \
+    --bounds Data/phase1/writeup/bounds.json \
+    --figs Data/phase1/writeup/figs \
+    --out rebuilt.pdf                            # identical bytes to the delivered PDF
 ```
 
-`writeup_pdf.py` reads `numbers.json`, `phase3_numbers.json`, `bounds.json` and
-the six PNGs; the delivered ZIP stores the bounds input as top-level
-`bounds.json`. It runs ReportLab in its invariant mode, so two runs over the
-same inputs are byte-identical rather than merely text-identical.
+After extracting `writeup_code.zip`, the equivalent command uses the package's
+top-level inputs:
+
+```
+python3 src/writeup_pdf.py --numbers numbers.json --phase3-num phase3_numbers.json \
+    --bounds bounds.json --figs figs --out rebuilt.pdf
+```
+
+`writeup_pdf.py` reads the three number JSON files and the six PNGs. In the
+delivered ZIP the bounds input is stored as top-level `bounds.json`. It runs
+ReportLab in its invariant mode, so two runs over the same inputs are
+byte-identical rather than merely text-identical.
 
 The ZIP can be rebuilt too, if `src/package_writeup.py` is present in the
 checkout:
