@@ -145,6 +145,7 @@ WRITEUP_SRC_MODULES = [
     "phase3_bg_cov.py",
     "phase3_baseline.py",
     "phase3_diagnostics.py",
+    "phase3_submit.py",
     "phase3_sbd4.py",
     "bounds_analysis.py",
     "v13_inversion.py",
@@ -1019,12 +1020,15 @@ def main() -> None:
             art.rows = f"{pages} pages, {figures} figures"
             audit.check(
                 f"{art.path} page count",
-                pages >= 6,
-                f"{pages} page objects (the 2026-11-30 upload had 6; the "
+                6 <= pages <= 10,
+                f"{pages} page objects (challenge rule: 'Aim for 4-6 pages, "
+                f"with up to 10 if needed'; the 2026-11-30 upload had 6, the "
                 f"2026-12-01 revision added section 7, the 2026-12-03 revision "
-                f"adds section 8, and the 2026-12-04 revision describes the "
+                f"adds section 8, the 2026-12-04 revision describes the "
                 f"judged SBD v3 estimator and adds the time-resolved and "
-                f"selected-example figures)",
+                f"selected-example figures, and the 2026-12-07 revision "
+                f"tightened the prose so the document fits the 10-page "
+                f"ceiling it had exceeded)",
             )
             audit.check(
                 f"{art.path} figure count",

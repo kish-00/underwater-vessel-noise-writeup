@@ -47,6 +47,35 @@ checkout:
 python3 src/package_writeup.py --out rebuilt.zip   # identical bytes to the delivered ZIP
 ```
 
+## Regenerating the judged submissions
+
+Section 9 of the write-up states that the two judged files are rebuilt bit-for-bit
+by `src/phase3_submit.py`, which is shipped here:
+
+```
+python3 src/phase3_submit.py --k 0.35 --write submission_v18.csv
+python3 src/phase3_submit.py --k 0.50 --write submission_v17.csv
+```
+
+(~50 s each, 4 cores; the estimator is a fixed per-window transform, so inference
+is one pass over the 1,500 test windows and consumes no RNG. `--k` selects the
+declared shrinkage weight, nothing else.)
+
+That command is **not** self-contained. It additionally requires three inputs
+that this package cannot redistribute, all declared in the write-up:
+
+- `Data/phase1/phase3/bg_cov.npz` - the background covariance, regenerable with
+  `python3 src/phase3_bg_cov.py` from the released-SA archive below;
+- `Test.csv` from the challenge data tab (read once, descriptively; no test value
+  is fitted, calibrated or aggregated anywhere);
+- `Data/South_African_Real_Acoustics.zip`, the released SA archive, which
+  `src/uvn_common.py` extracts into the cache directory named by `UVN_CACHE`.
+
+Everything else the command needs - `src/phase3_baseline.py`, `src/phase3_eval.py`,
+`src/sim_faithful_v3.py`, `src/uvn_common.py` and their own imports - is in this
+ZIP. The expected md5s are pinned in the public repository's
+`ARTIFACTS.md` / `artifact_pins.json`.
+
 ## Commands (from the repository root)
 
 ```

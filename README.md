@@ -1,96 +1,124 @@
-# Runnable code for the research write-up
+# Underwater Vessel Noise — Zindi challenge entry
 
-Reproduces every number and figure in `writeup_underwater_vessel_noise.pdf`.
+Research repository for the **Underwater Vessel Noise Challenge by the French
+Embassy in South Africa** (`french-embassy-underwater-vessel-noise-challenge`,
+$5,000 USD, closes **13 December 2026**, reveals 29 January 2027).
 
-## Verifying the delivered files without running the analysis
+**Best public score held: 0.795307093** (`submission_v18.csv`, SBD v3 estimator
+with k = 0.35 shrinkage; `submission_v17.csv` is second at 0.786469966).
+Public leaders are at ≈ 0.994, so the gap to the frontier is the irreducible
+part of the problem, not a tuning gap — see `RESEARCH_2026-11-29.md` §4 and
+`HANDOFF.md` §11a for the measured bounds.
 
-The two deliverables are byte-reproducible in the declared environment, so a
-reviewer can check them from this repository alone:
+---
+
+## The task
+
+Each row of `Data/Test.csv` is one one-minute window described by
+**15 minutes × 25 third-octave bands** (31.6 Hz … 7943.3 Hz) = 375 band-energy
+values in dB. Predict two columns for all 1,500 rows:
+
+| Column | Meaning | Range |
+|---|---|---|
+| `share_added_vessel` | fraction of the window's *total* acoustic energy contributed by a controlled vessel-passage addition | `[0, 1]` |
+| `score_added_vessel` | continuous evidence score | `[0, 1]` |
+
+The reference target is `sum(added reference energy) / sum(total mixture energy)`
+over the observed band-minute cells, in linear units — both sums share the same
+cell set. The metric is `1 − RMSE`. Approximately 30 % of the test rows determine
+the public leaderboard during the challenge.
+
+Inputs are inference-only: no fitting, calibration, pseudo-labelling or training
+examples may be derived from `Test.csv`, and no leaderboard arithmetic may be
+used to derive a parameter. The full list is `COMPLIANCE.md` (rules R1–R10).
+
+## Data layout
+
+| Path | Contents | Tracked? |
+|---|---|---|
+| `Data/Test.csv` | the 1,500 scored test windows | private only; tracked here but excluded from public sync |
+| `Data/South_African_Real_Acoustics.zip` | the released unlabelled South African minute-band archive | ignored |
+| `Data/sample_submission.csv` | organiser template | ignored |
+| `Data/VTUAD/` | declared corpus (v1.3.2), vessel WAV + metadata | ignored |
+| `Data/sa_cache/` | extracted SA parquet cache | ignored |
+| `Data/phase1/` | simulator mixtures, gates, diagnostics, write-up numbers | ignored |
+| `submission*.csv` | generated submissions | ignored |
+
+Set `export UVN_CACHE=Data/sa_cache` before running anything, or the cache
+falls back to a path outside the repository.
+
+## Repository map
 
 ```
-python3 src/artifact_audit.py --scope public --out-md /tmp/ARTIFACTS.md
+src/
+  uvn_common.py            shared foundations: band table, dB<->linear,
+                           SA archive loading, 15-minute windowing, cache paths
+  uvn_decompose.py         robust additive-median decomposition of one window
+  uvn_features.py          shared window feature matrix (simulator + test path)
+  extract_vtuad*.py        VTUAD WAV -> minute band-power frames
+  build_bank_*.py          the VTUAD minute template bank (Data/vtuad_bank_minute.parquet)
+  stage0_*                 matched-filter go/no-go proofs and null controls
+  matched_filter*          vectorised window-vs-bank matching
+  sim_faithful_v3.py       physics-faithful vessel-passage simulator
+  train_sim*.py            simulator + XGBoost training (retired families)
+  phase2_*                 background models, support localisation, specificity
+  phase3_*                 SBD v3 estimator family (current line)
+  build_v13/v14/v15_*.py   inversion-family submission builders
+  phase3_submit.py         builds submission_v17..v20 from the SBD v3 estimator
+  validate_submission.py   submission format validator
+  artifact_audit.py        generates ARTIFACTS.md and verifies every artifact
+  package_writeup.py       builds writeup_code.zip (byte-deterministic)
+  writeup_analysis.py      statistics behind the research write-up
+  writeup_pdf.py           renders the write-up PDF with reportlab
+  diag_*                   one-off research diagnostics (see PIPELINE.md)
 ```
 
-The pins live in `artifact_pins.json`, which is outside the ZIP. The audit verifies
-that the public PDF and ZIP match those pins, that the public ZIP payload is
-complete, that the PDF rebuilds byte-identically from the shipped inputs, and that
-the ZIP rebuilds byte-identically from this checkout.
+`src/` is deliberately flat: every script inserts its own directory on
+`sys.path` and imports siblings by module name. It is not an installable
+package and there is no packaging manifest by design.
 
-In this repository, the PDF inputs live under `Data/phase1/`:
+Of the 73 files in `src/`, only 21 are on the import path of a current
+submission — the rest are provenance, research diagnostics, and retired
+estimator families that back documented negative results. `src/LEGACY.md`
+classifies every file and explains the dataflow that makes several of them look
+unreachable while being load-bearing.
 
-```
-python3 src/writeup_pdf.py \
-    --numbers Data/phase1/writeup/numbers.json \
-    --phase3-num Data/phase1/phase3/writeup_numbers.json \
-    --bounds Data/phase1/writeup/bounds.json \
-    --figs Data/phase1/writeup/figs \
-    --out rebuilt.pdf                            # identical bytes to the delivered PDF
-```
+## Pipeline
 
-After extracting `writeup_code.zip`, the equivalent command uses the package's
-top-level inputs:
+`PIPELINE.md` records the stage order, the artifact each stage produces and the
+script that produces it. The short form:
 
 ```
-python3 src/writeup_pdf.py --numbers numbers.json --phase3-num phase3_numbers.json \
-    --bounds bounds.json --figs figs --out rebuilt.pdf
+extract -> bank -> simulate -> estimate -> submit -> validate -> audit -> writeup
 ```
 
-`writeup_pdf.py` reads the three number JSON files and the six PNGs. In the
-delivered ZIP the bounds input is stored as top-level `bounds.json`. It runs
-ReportLab in its invariant mode, so two runs over the same inputs are
-byte-identical rather than merely text-identical.
+`make pipeline` prints the same table; `make verify` re-checks the audited
+artifacts.
 
-The ZIP can be rebuilt too, if `src/package_writeup.py` is present in the
-checkout:
+## Reproducing the audited submissions
 
-```
-python3 src/package_writeup.py --out rebuilt.zip   # identical bytes to the delivered ZIP
-```
-
-## Commands (from the repository root)
-
-```
-export UVN_CACHE=Data/sa_cache          # released-SA parquet cache
-python3 src/writeup_analysis.py --out Data/phase1/writeup
-python3 src/phase3_diagnostics.py --out Data/phase1/phase3/writeup_numbers.json
-python3 src/bounds_analysis.py --out Data/phase1/writeup
-python3 src/writeup_pdf.py --out writeup_underwater_vessel_noise.pdf
+```bash
+export UVN_CACHE=Data/sa_cache
+python3 src/build_v13_submission.py --write submission_v13.csv   # md5 1d69e6cd…
+python3 src/build_v14_submission.py --write submission_v14.csv   # md5 8cd492d1…
+python3 src/phase3_submit.py --k 0.50 --write submission_v17.csv # md5 f4dc462d…
+python3 src/artifact_audit.py                                     # manifest + measured checks
 ```
 
-Byte identity is guaranteed only for the declared environment. ZIP member
-metadata and compressed bytes are platform-sensitive even though the payload is
-fixed.
+All three regenerate **bit-for-bit**; `ARTIFACTS.md` is generated by
+`src/artifact_audit.py` and must not be edited by hand.
 
-## Inputs
+## Status and decisions
 
-- `Data/South_African_Real_Acoustics.zip` (released SA archive; extracted automatically into the cache directory).
-- `src/` helpers from the same repository. The estimator, its constants and the gates are defined in
-  `src/phase3_baseline.py`, `src/phase3_eval.py`, `src/phase3_bg_cov.py` and `src/v13_inversion.py`,
-  and were selected on train-side data only.
-- `Test.csv` is read in one place for a descriptive comparison (Figure 6A) and is never used for
-  fitting, calibration or aggregation.
-- Section 7's ablation ladder comes from `Data/phase1/sim_v3`, the construction-faithful simulator
-  (2,200 labelled windows, seed 20261129) built by `src/sim_faithful_v3.py`.
-- Section 8.1's passage-extent comparison uses a second substrate, `Data/phase1/sim_v5`
-  (seed 20261204), built by `src/sim_faithful_v5.py`, in which the passage spans the
-  whole clip rather than a random sub-segment. It is an independently seeded simulator,
-  not a paired common-random comparison, and lives in its own directory, so every
-  published v3 number is untouched.
+`HANDOFF.md` §0 is authoritative for which submission is current and which two
+are selected for the private leaderboard. Decisions are numbered D1–D15 and
+`R6_RUNLOG.md` is the run log. `RESEARCH_2026-11-29.md` is the current research
+write-up; `RESEARCH.md` is explicitly superseded.
 
-## Declared external data
+## Write-up deliverables
 
-VTUAD v1.3.2, CC BY 4.0, Zenodo DOI 10.5281/zenodo.23037895 (declared on the discussion board).
-No other external data.
-
-## Dependencies (measured)
-
-Python 3.14.4; numpy 2.3.5; pandas 3.1.1; scipy 1.18.1; scikit-learn 1.9.1; xgboost 3.4.1;
-matplotlib 3.11.2; reportlab 5.1.2.
-
-## Runtime and resources
-
-`src/writeup_analysis.py`: ~30 s, 4 cores, 136 MB peak resident set, seed 20261201.
-`src/phase3_diagnostics.py`: ~12 s (reads the simulator cache in `Data/phase1/sim_v3`).
-`src/tc_extent_corroboration.py`: ~20 s (reads the test inputs descriptively and both
-simulator caches; no parameter is fitted on the test).
-`src/writeup_pdf.py`: ~2 s.
+`writeup_underwater_vessel_noise.pdf` (10 pages, 6 figures) and
+`writeup_code.zip` (35 entries, 33 files, 20 `src/` modules) are the submitted
+research write-up and its runnable code. The public repository referenced by the
+write-up is <https://github.com/kish-00/underwater-vessel-noise-writeup>. The public repository referenced by the write-up
+is <https://github.com/kish-00/underwater-vessel-noise-writeup>.

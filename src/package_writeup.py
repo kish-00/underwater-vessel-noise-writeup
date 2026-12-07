@@ -48,8 +48,15 @@ EPOCH = (2026, 12, 1, 0, 0, 0)
 # transitive import closure of `writeup_analysis.py` / `writeup_pdf.py`; the
 # `phase3_*` family is the SBD v3 estimator described in section 7 of the
 # write-up and is included so a reviewer can re-run the estimator that produced
-# `submission_v17.csv`. `phase3_sbd4.py` and `bounds_analysis.py` regenerate
-# section 7's bounds A-H (`bounds.json`).
+# `submission_v17.csv`. `phase3_submit.py` is the builder section 9 names for
+# regenerating the judged pair (`--k 0.35` -> `submission_v18.csv`,
+# `--k 0.50` -> `submission_v17.csv`); before the 2026-12-07 revision it was
+# only in the surrounding repository, so the delivered ZIP could not execute the
+# command the write-up documents. It is not self-contained: it needs
+# `Data/phase1/phase3/bg_cov.npz` (regenerable via `src/phase3_bg_cov.py`),
+# `Test.csv` and the released-SA archive, none of which are redistributable and
+# all of which are declared in `README.md`. `phase3_sbd4.py` and
+# `bounds_analysis.py` regenerate section 7's bounds A-H (`bounds.json`).
 SRC_MODULES = [
     "uvn_common.py",
     "sim_faithful_v3.py",
@@ -61,6 +68,7 @@ SRC_MODULES = [
     "phase3_bg_cov.py",
     "phase3_baseline.py",
     "phase3_diagnostics.py",
+    "phase3_submit.py",
     "phase3_sbd4.py",
     "bounds_analysis.py",
     "v13_inversion.py",
