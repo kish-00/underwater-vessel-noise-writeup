@@ -78,6 +78,22 @@ SRC_MODULES = [
     "writeup_pdf.py",
     "artifact_audit.py",
     "tc_extent_corroboration.py",
+    # The Track C engine behind sections 7 and 8's measurements (E1/E3/E4/E5,
+    # E6's detector comparisons, E7's candidate and blend tables, E8's
+    # trajectory detectors, E2/E2c's archive audits). Their transitive local
+    # imports are all shipped, so the package's import closure stays complete.
+    "tc_background.py",
+    "tc_estimator.py",
+    "tc_matcher.py",
+    "tc_support.py",
+    "tc_support_sweep.py",
+    "tc_support_eval.py",
+    "tc_candidate_eval.py",
+    "tc_combine_eval.py",
+    "tc_traj_support.py",
+    "tc_eval.py",
+    "tc_leak_audit.py",
+    "tc_shape_match.py",
 ]
 
 FIGS = [
@@ -125,7 +141,15 @@ def build(out_path: Path) -> tuple[int, list[str]]:
     with zipfile.ZipFile(out_path, "w", zipfile.ZIP_DEFLATED) as zf:
         for name, src in entries:
             if src is None:
-                zf.writestr(zipfile.ZipInfo(name, date_time=EPOCH), b"")
+                # Directory entries carry mode 0755: a directory stored without
+                # the search bit is extracted as drw------- by `unzip`, and the
+                # reviewer then cannot traverse into src/ to run the package
+                # audit (`python3 -m zipfile -e` ignores POSIX modes, so the
+                # CI smoke test cannot see this).
+                info = zipfile.ZipInfo(name, date_time=EPOCH)
+                info.external_attr = (0o755 << 16) | 0x10
+                info.compress_type = zipfile.ZIP_DEFLATED
+                zf.writestr(info, b"")
                 continue
             info = zipfile.ZipInfo(name, date_time=EPOCH)
             info.external_attr = 0o644 << 16

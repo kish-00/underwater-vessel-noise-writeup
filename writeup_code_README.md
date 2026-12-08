@@ -86,6 +86,19 @@ python3 src/bounds_analysis.py --out Data/phase1/writeup
 python3 src/writeup_pdf.py --out writeup_underwater_vessel_noise.pdf
 ```
 
+`src/phase3_diagnostics.py` is **not** self-contained either: besides the released-SA
+cache it reads the labelled simulator cache (`Data/phase1/sim_v3`) and the stored Track C
+measurement artefacts (`Data/phase1/trackC/*.json`, `Data/phase1/phase3/eval.json`), none
+of which this package can redistribute. The consolidated
+`phase3_numbers.json` it produces **is** shipped, so the numbers Section 8 reports are in
+the ZIP even though their regeneration needs those inputs. The same applies to the Track C
+scripts themselves - `src/tc_eval.py` (E1/E3/E4/E5), `src/tc_support.py`,
+`src/tc_support_sweep.py`, `src/tc_support_eval.py` (E6), `src/tc_candidate_eval.py`,
+`src/tc_combine_eval.py`, `src/tc_estimator.py`, `src/tc_matcher.py` (E7),
+`src/tc_traj_support.py` (E8) and `src/tc_leak_audit.py`, `src/tc_shape_match.py`
+(E2/E2c) are shipped, and need the simulator, the minute template bank, the released
+archive or the stored artefacts as inputs.
+
 Byte identity is guaranteed only for the declared environment. ZIP member
 metadata and compressed bytes are platform-sensitive even though the payload is
 fixed.

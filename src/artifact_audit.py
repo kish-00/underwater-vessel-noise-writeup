@@ -155,6 +155,24 @@ WRITEUP_SRC_MODULES = [
     "writeup_pdf.py",
     "artifact_audit.py",
     "tc_extent_corroboration.py",
+    # The Track C engine behind sections 7 and 8's measurements: E1/E3/E4/E5
+    # (tc_eval), E6's detector comparisons (tc_support, tc_support_sweep,
+    # tc_support_eval), E7's candidate and blend tables (tc_candidate_eval,
+    # tc_combine_eval, tc_estimator, tc_matcher), E8's trajectory detectors
+    # (tc_traj_support) and the E2/E2c archive audits (tc_leak_audit,
+    # tc_shape_match). Their transitive local imports are all shipped.
+    "tc_background.py",
+    "tc_estimator.py",
+    "tc_matcher.py",
+    "tc_support.py",
+    "tc_support_sweep.py",
+    "tc_support_eval.py",
+    "tc_candidate_eval.py",
+    "tc_combine_eval.py",
+    "tc_traj_support.py",
+    "tc_eval.py",
+    "tc_leak_audit.py",
+    "tc_shape_match.py",
 ]
 WRITEUP_ZIP_DATA_FILES = ["numbers.json", "phase3_numbers.json", "bounds.json"]
 WRITEUP_ZIP_FIGS = [

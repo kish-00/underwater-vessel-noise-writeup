@@ -27,7 +27,11 @@ jobs:
           python3 src/artifact_audit.py --scope public \
             --out-md /tmp/public-artifacts.md
 
-      - name: Extract and audit the delivered package
+      # Extract twice, by two different mechanisms. `python3 -m zipfile -e`
+      # ignores POSIX member modes, so it cannot see a directory entry stored
+      # without its search bit; `unzip` honours it, and a reviewer extracting
+      # the package by hand uses `unzip`. Both paths must work.
+      - name: Extract and audit the delivered package (zipfile)
         run: |
           rm -rf /tmp/writeup-package
           mkdir -p /tmp/writeup-package
@@ -37,4 +41,46 @@ jobs:
             --pdf "$GITHUB_WORKSPACE/writeup_underwater_vessel_noise.pdf" \
             --pins "$GITHUB_WORKSPACE/artifact_pins.json" \
             --zip "$GITHUB_WORKSPACE/writeup_code.zip" \
-            --out-md /tmp/package-artifacts.md
+            --out-md /tmp/package-artifacts-zipfile.md
+
+      - name: Extract and run the package audit (unzip)
+        run: |
+          rm -rf /tmp/writeup-package-unzip
+          mkdir -p /tmp/writeup-package-unzip
+          unzip -q writeup_code.zip -d /tmp/writeup-package-unzip
+          # Every directory must be traversable; a 0600 directory entry makes
+          # the extracted tree unusable and this step fails.
+          find /tmp/writeup-package-unzip -type d ! -perm -u+rx -print -quit \
+            | grep -q . && { echo "untraversable directory entry"; exit 1; } || true
+          python3 /tmp/writeup-package-unzip/src/artifact_audit.py \
+            --scope package --root /tmp/writeup-package-unzip \
+            --pdf "$GITHUB_WORKSPACE/writeup_underwater_vessel_noise.pdf" \
+            --pins "$GITHUB_WORKSPACE/artifact_pins.json" \
+            --zip "$GITHUB_WORKSPACE/writeup_code.zip" \
+            --out-md /tmp/package-artifacts-unzip.md
+
+      # The published tree must not carry the private operational log or any
+      # withdrawn claim text. Every banned string is assembled from parts, so
+      # this workflow file - which is itself published - cannot contain them
+      # and cannot match itself.
+      - name: Forbidden-string scan of the published tree
+        run: |
+          set -uo pipefail
+          status=0
+          priv_repo="underwater-vessel-noise"".git"
+          mailbox="zindi@zindi"".world"
+          local_path="/home""/kish"
+          a="no lookup"; b="route exists"
+          c="tested and"; d="rejected"
+          e="larger low-"; f="share mass"
+          g="0.80"; h="-0.82"
+          banned=("$priv_repo" "$mailbox" "$local_path" "$a $b" "$c $d" "$e $f" "$g$h")
+          for s in "${banned[@]}"; do
+            hits=$(grep -rIl --exclude-dir=.git -F "$s" .)
+            if [ -n "$hits" ]; then
+              echo "banned text present: [$s]"
+              echo "$hits"
+              status=1
+            fi
+          done
+          exit $status
