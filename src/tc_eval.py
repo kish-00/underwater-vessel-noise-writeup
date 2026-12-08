@@ -144,13 +144,20 @@ def fit_one(sim: dict, i: int, bank: dict, background: str, template: str,
     keep = obs[sup_idx]
     if keep.sum() == 0:
         return float("nan")
-    pos = np.where(keep)[0]
-    E = M[sup_idx] - B[sup_idx]
-    Tsel = T[pos] if T.shape[0] == N_MINUTES else T
+    use = np.where(keep)[0]
+    # Restrict the excess, the template and the written-back placement to the
+    # same observed support minutes. Carrying every support minute left `E` one
+    # row longer than `Tsel` whenever the export's whole-minute mask fell inside
+    # the passage, and the fitter then failed with an einsum shape mismatch
+    # (9,25) vs (8,25); on a fully observed support `use` is arange(L), so this
+    # indexing is exactly the original one and the sim_v3 replay is unchanged.
+    rows = sup_idx[use]
+    E = M[rows] - B[rows]
+    Tsel = T[use] if T.shape[0] == N_MINUTES else T[use]
     mode, ridge = parse_channel(channel_spec)
     fit = fit_separable(E, Tsel, channel=mode, ridge=ridge)
     added = np.zeros((N_MINUTES, N_BANDS))
-    added[sup_idx] = fit["added"]
+    added[rows] = fit["added"]
     return share_from_fit(added, M, obs)
 
 
