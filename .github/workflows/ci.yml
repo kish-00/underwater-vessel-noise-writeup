@@ -76,7 +76,7 @@ jobs:
           g="0.80"; h="-0.82"
           banned=("$priv_repo" "$mailbox" "$local_path" "$a $b" "$c $d" "$e $f" "$g$h")
           for s in "${banned[@]}"; do
-            hits=$(grep -rIl --exclude-dir=.git -F "$s" .)
+            hits=$(grep -rIl --exclude-dir=.git -F "$s" . || true)
             if [ -n "$hits" ]; then
               echo "banned text present: [$s]"
               echo "$hits"
