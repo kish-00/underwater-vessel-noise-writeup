@@ -42,7 +42,7 @@ def _load(src):
 
 def feature_matrix(recs):
     """Rank-transformed feature matrix (train/test use the same transform)."""
-    from trackW_features import FEATURES, matrix
+    from trackW_features import matrix
 
     X = matrix(recs)
     out = np.empty_like(X)
@@ -67,7 +67,7 @@ def make_detector(substrate: str = "sim8",
     from sklearn.linear_model import LogisticRegression
     from sklearn.pipeline import make_pipeline
     from sklearn.preprocessing import StandardScaler
-    from trackW_features import FEATURES, matrix
+    from trackW_features import FEATURES
 
     sim = [r for r in _load(substrate) if "score" in r.get("d1", {})]
     if not sim:
@@ -101,15 +101,8 @@ def apply_detector(clf, shift, recs, sub_len, cols=None):
 
 
 def posterior_test(clf, pi_sim: float, pi_prior: float = P_PRIOR) -> np.ndarray:
-    """Backwards-compatible 2-feature path (kept for the v24 sidecar)."""
-    shift = (np.log(pi_prior / (1 - pi_prior))
-             - np.log(pi_sim / (1 - pi_sim)))
+    """Retired 2-feature path, kept only for the v24 sidecar's import surface."""
     raise SystemExit("legacy path removed; use make_detector/apply_detector")
-    z = clf.decision_function(X) + shift
-    q = 1.0 / (1.0 + np.exp(-z))
-    out = np.empty(len(test))
-    out[np.argsort(order)] = q
-    return out
 
 
 def e_q2(q: np.ndarray) -> float:
@@ -140,37 +133,9 @@ def optimal_multiplier(ebq: float, eq2: float, k: float = K_MOMENT) -> float:
 
 # ---------------------------------------------------------------------------
 def main():
-    import argparse
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--out-q", default=None,
-                    help="write the 1500-length posterior array here")
-    ap.add_argument("--report", default=None,
-                    help="after an upload: public score -> implied E[Bq], m*")
-    ap.add_argument("--score", type=float, default=None)
-    ap.add_argument("--m", type=float, default=None)
-    args = ap.parse_args()
-
-    clf, pi_sim = calibrate()
-    q = posterior_test(clf, pi_sim)
-    eq2 = e_q2(q)
-    print(f"calibrated on sim (n={len(_load('sim'))}, pi_sim={pi_sim:.3f}); "
-          f"prior swapped to {P_PRIOR}")
-    print(f"q: mean={q.mean():.4f} p50={np.median(q):.4f} p90={np.quantile(q,0.9):.4f} "
-          f"p99={np.quantile(q,0.99):.4f} max={q.max():.4f}")
-    print(f"E[q^2] = {eq2:.6f};  E[q] = {q.mean():.6f}")
-    if args.out_q:
-        np.save(args.out_q, q)
-        print(f"wrote {args.out_q}")
-    if args.score and args.m:
-        ebq = implied_ebq(args.score, args.m, eq2)
-        ms = optimal_multiplier(ebq, eq2)
-        print(f"public score {args.score} at m={args.m}: implied E[Bq]={ebq:.6f}, "
-              f"optimal multiplier m*={ms:.4f} (vs k={K_MOMENT})")
-        print(f"  parabola check: best achievable from this detector = "
-              f"{1.0 - (K_MOMENT ** 2 * P_PRIOR - (K_MOMENT * ebq) ** 2 / eq2) ** 0.5:.4f}")
-        print(f"  implied agreement  E[Bq]/min(p,E[q]) = "
-              f"{ebq / min(P_PRIOR, q.mean()):.3f}"
-              f"   E[Bq]/sqrt(p*E[q^2]) = {ebq / (P_PRIOR * eq2) ** 0.5:.3f}")
+    """Retired CLI. The detector is now driven by ``trackW_build.py``; this
+    module is imported as a library by the shipped builders."""
+    raise SystemExit("legacy calibration CLI removed; use src/trackW_build.py")
 
 
 if __name__ == "__main__":

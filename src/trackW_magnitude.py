@@ -34,7 +34,6 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import trackW_calib as cal                                     # noqa: E402
-from trackW_calib import K_MOMENT, P_PRIOR                     # noqa: E402
 from trackW_features import FEATURES, matrix                   # noqa: E402
 
 M1 = 0.130787          # E[T], solved from v28+v29

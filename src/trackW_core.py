@@ -31,7 +31,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from uvn_common import load_test                                   # noqa: E402
 from matched_filter_fast import BankIndex, load_bank_linear         # noqa: E402
-from stage0_proof import channel_basis, load_window                # noqa: E402  (bank loader)
+from stage0_proof import channel_basis                # noqa: E402  (bank loader)
 
 ROOT = Path(__file__).resolve().parents[1]
 SIM_DIR = ROOT / "Data" / "phase1" / "sim_v3"
