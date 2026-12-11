@@ -46,17 +46,13 @@ EPOCH = (2026, 12, 1, 0, 0, 0)
 # that every local import made by any shipped module is itself shipped, so the
 # closure is complete. The first five plus the write-up entry points are the
 # transitive import closure of `writeup_analysis.py` / `writeup_pdf.py`; the
-# `phase3_*` family is the SBD v3 estimator described in section 7 of the
-# write-up and is included so a reviewer can re-run the estimator that produced
-# `submission_v17.csv`. `phase3_submit.py` is the builder section 9 names for
-# regenerating the judged pair (`--k 0.35` -> `submission_v18.csv`,
-# `--k 0.50` -> `submission_v17.csv`); before the 2026-12-07 revision it was
-# only in the surrounding repository, so the delivered ZIP could not execute the
-# command the write-up documents. It is not self-contained: it needs
-# `Data/phase1/phase3/bg_cov.npz` (regenerable via `src/phase3_bg_cov.py`),
-# `Test.csv` and the released-SA archive, none of which are redistributable and
-# all of which are declared in `README.md`. `phase3_sbd4.py` and
-# `bounds_analysis.py` regenerate section 7's bounds A-H (`bounds.json`).
+# `phase3_*` family is the SBD v3 research estimator described in sections 2
+# and 7-8 of the write-up; `phase3_submit.py` is retained as its builder. The
+# final judged pair (v30 magnitude ridge, v33 calibrated engine) and the
+# compliant blend tickets are built by `trackW_magnitude.py`, `build_v33.py` and
+# `build_blend.py`, whose transitive local imports are all shipped below.
+# `phase3_sbd4.py` and `bounds_analysis.py` regenerate section 7's bounds A-H
+# (`bounds.json`).
 SRC_MODULES = [
     "uvn_common.py",
     "sim_faithful_v3.py",
@@ -94,6 +90,17 @@ SRC_MODULES = [
     "tc_eval.py",
     "tc_leak_audit.py",
     "tc_shape_match.py",
+    # The final judged-pair builders (v30 magnitude ridge, v33 calibrated engine)
+    # and the compliant blend tickets. Their transitive local imports are all
+    # shipped, so a reviewer can regenerate the judged pair from inside the ZIP.
+    "trackW_core.py",
+    "trackW_features.py",
+    "trackW_calib.py",
+    "trackW_magnitude.py",
+    "matched_filter_fast.py",
+    "stage0_proof.py",
+    "build_v33.py",
+    "build_blend.py",
 ]
 
 FIGS = [

@@ -173,6 +173,17 @@ WRITEUP_SRC_MODULES = [
     "tc_eval.py",
     "tc_leak_audit.py",
     "tc_shape_match.py",
+    # The final judged-pair builders (v30 magnitude ridge, v33 calibrated engine)
+    # and the compliant blend tickets. Their transitive local imports are all
+    # shipped, so a reviewer can regenerate the judged pair from inside the ZIP.
+    "trackW_core.py",
+    "trackW_features.py",
+    "trackW_calib.py",
+    "trackW_magnitude.py",
+    "matched_filter_fast.py",
+    "stage0_proof.py",
+    "build_v33.py",
+    "build_blend.py",
 ]
 WRITEUP_ZIP_DATA_FILES = ["numbers.json", "phase3_numbers.json", "bounds.json"]
 WRITEUP_ZIP_FIGS = [

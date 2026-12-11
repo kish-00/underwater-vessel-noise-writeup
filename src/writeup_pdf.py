@@ -43,10 +43,10 @@ def styles():
     ss = getSampleStyleSheet()
     base = ss["BodyText"]
     base.fontName = "Times-Roman"
-    base.fontSize = 10.5
-    base.leading = 13.2
+    base.fontSize = 10.3
+    base.leading = 12.4
     base.alignment = TA_JUSTIFY
-    base.spaceAfter = 4
+    base.spaceAfter = 3
     h1 = ParagraphStyle("H1x", parent=base, fontName="Times-Bold", fontSize=14,
                         leading=17, spaceBefore=10, spaceAfter=5, alignment=0)
     h2 = ParagraphStyle("H2x", parent=base, fontName="Times-Bold", fontSize=11.5,
@@ -119,7 +119,7 @@ def main():
     add(Paragraph("Zindi - Underwater Vessel Noise Challenge by the French Embassy "
                   "in South Africa &nbsp;|&nbsp; Kish-00 &nbsp;|&nbsp; "
                   "first submitted 2026-11-30; this corrected revision replaces "
-                  "it (2026-12-04)", cap))
+                  "it (2026-12-11, final judged pair)", cap))
 
     add(Paragraph(
         "<b>Summary.</b> We estimate the fraction of a 15-minute window's total acoustic "
@@ -130,11 +130,14 @@ def main():
         "soft gate) reaches RMSE 0.1296 pooled / 0.1282 positives on our "
         "construction-faithful simulator but does "
         "not transfer to the scored test (public 0.763, RMSE 0.237), and we show why "
-        "with a chance-level presence control (ROC AUC 0.500). The <i>shipped estimator</i> "
-        "- a smooth-baseline burst decomposition (SBD v3: per-band local-linear baseline, "
-        "Mahalanobis-guarded whitened block ratio, plain excess inversion) - produced the "
-        "submissions judged on the private leaderboard, reported <i>shrunk toward their "
-        "a-priori prior</i> (public 0.795 and 0.786) rather than at full strength; "
+        "with a chance-level presence control (ROC AUC 0.500). The two estimators "
+        "finally shipped are per-window only: a magnitude ridge over ranked window "
+        "statistics (public 0.8118) and a calibrated engine that fits a passage "
+        "template and maps its detection statistic through a simulator-calibrated "
+        "conditional mean (public 0.8051). Both stay far below the 0.9963 leader; the "
+        "measured compliant ceiling is about 0.81-0.82. The earlier burst "
+        "decomposition (SBD v3) is retained as the research estimator that located "
+        "those bounds; "
         "Section 7 bounds what any support-inferring estimator can reach here, and "
         "Section 8 reports the measured exhaustion of every remaining lever (support "
         "detection, trajectory matching, background modelling). We use the estimator only "
@@ -178,7 +181,15 @@ def main():
         "was posted on the discussion board. It supplies passage references and a "
         "509-clip / 1,978-minute template bank.", body))
     add(Paragraph(
-        "<b>The shipped estimator (SBD v3; produces the judged submissions).</b> Fixed "
+        "<b>The final shipped estimators (produce the judged submissions).</b> Both are "
+        "strictly per-window. <i>v30</i> is a ridge over sixteen ranked within-window "
+        "statistics trained on the labelled simulator (public 0.8118); <i>v33</i> fits "
+        "a passage template over a 25-band basis and maps its detection statistic "
+        "through a simulator-calibrated conditional mean (public 0.8051). Both are "
+        "shrunk and mean-matched to E[T] = 0.130787; neither is fit on Test.csv or on "
+        "a leaderboard value.", body))
+    add(Paragraph(
+        "<b>The researched SBD v3 estimator (locates the bounds; not shipped).</b> Fixed "
         "per-window transformations only: (i) a per-band <i>local linear</i> baseline on "
         "the observed minutes outside the candidate support (replacing the clean-minute "
         "mean, which is biased when background drifts across the window); (ii) the "
@@ -282,7 +293,7 @@ def main():
         "is therefore not a relabelling of total energy. This is a <i>decorrelation</i> "
         "result, not evidence of correctness: it shows the proxy carries information beyond "
         "the baseline, and the next section shows where that information becomes unreliable.", body))
-    add(fig(figs / "fig1_baseline.png", 12.5,
+    add(fig(figs / "fig1_baseline.png", 11.6,
             "Figure 1. Inferred added-passage share versus total received band energy. "
             "Low correlation indicates the proxy is not simply loudness.", cap))
 
@@ -308,14 +319,14 @@ def main():
         f"cycle concentrates every valid 15-minute window into a single month "
         f"({_single_txt}), so their means are single-period snapshots despite the large "
         "per-site window counts.", body))
-    add(fig(figs / "fig2_map.png", 10.5,
+    add(fig(figs / "fig2_map.png", 9.8,
             "Figure 2. Mean inferred added-passage share by site (cluster-bootstrap 95% "
             "intervals in Table 1). Coordinates are the archive's approximate site-level "
             "coordinates; the coastline is schematic and drawn for orientation only. No "
             "spatial interpolation is performed or claimed: 8 sites with approximate "
             "coordinates cannot support interpolation, and the guidance's requirement to "
             "validate interpolation applies.", cap))
-    add(fig(figs / "fig3_monthly.png", 15.0,
+    add(fig(figs / "fig3_monthly.png", 14.0,
             "Figure 3. Monthly mean inferred activity per site (months with at least 5 "
             "sampled windows; small numerals give the window count). The proxy is "
             "dimensionless and the y-axes share one scale; each site's archive years are "
@@ -337,7 +348,7 @@ def main():
         "background and the inversion attributes the residual to a passage. These two sites "
         "should therefore be treated as low-confidence in the map. This is the main "
         "limitation of the proxy and we state it rather than smooth over it.", body))
-    add(fig(figs / "fig4_variability.png", 11.5,
+    add(fig(figs / "fig4_variability.png", 10.7,
             "Figure 4. Mean inferred share against background within-window variability. "
             "Red points are hold-out stations. The systematic increase shows the proxy is "
             "partly measuring background difficulty.", cap))
@@ -366,7 +377,7 @@ def main():
             "a window whose excess lives in a single band (the 'narrowband' example) is "
             "exactly the interference pattern the whitened block ratio is designed to "
             "discount.", body))
-        add(fig(figs / "fig5_examples.png", 13.5,
+        add(fig(figs / "fig5_examples.png", 12.6,
                 "Figure 5. Selected windows from the evaluated sample. Top: third-octave "
                 "band levels (dB, per-window colour scale; grey rows are missing minutes; "
                 "red box = inferred 2-minute support). Bottom: per-minute total received "
@@ -382,8 +393,9 @@ def main():
         "organisers'. The inversion family scores 0.1296 RMSE pooled / "
         "0.1282 on simulator positives on the construction-faithful simulator and "
         "0.237 on the scored test (public 0.763), "
-        "against 0.754 for the all-zeros benchmark; the shipped SBD v3 estimator's judged "
-        "files reach public 0.795 (k = 0.35) and 0.786 (k = 0.50). Three structural checks "
+        "against 0.754 for the all-zeros benchmark; the two shipped estimators reach "
+        "public 0.812 (v30) and 0.805 (v33), against 0.791 for the best constant "
+        "predictor. Three structural checks "
         "localise the gap: (i) the test's per-minute excess magnitude matches the "
         "simulator's positives at the median and 90th percentile (0.006 / 0.114 against "
         "0.005 / 0.090), so the construction is right in <i>intensity</i> - though its "
@@ -408,7 +420,7 @@ def main():
         "estimators (biased +0.22 to +0.32 by selection), and a learned-feature second "
         "family that could not be shipped because its training features are not "
         "reproducible from the repository.", body))
-    add(fig(figs / "fig6_transfer.png", 14.0,
+    add(fig(figs / "fig6_transfer.png", 13.0,
             "Figure 6. (A) estimator output on released SA windows (all sites) versus the "
             "descriptive test distribution; the test is shifted toward larger shares, "
             "consistent with additions being present in most windows. (B) presence "
@@ -511,7 +523,7 @@ def main():
             f"{bA['true_background_positive']:.4f} - the export's one-decimal-dB "
             "quantisation floor. Supplying only the support and fitting the "
             "background leaves "
-            f"{bA['support_oracle_local_linear_positive']:.3f}; the shipped "
+            f"{bA['support_oracle_local_linear_positive']:.3f}; the SBD v3 "
             f"estimator reaches {bA['support_inferred_pooled']:.3f} pooled / "
             f"{bA['support_inferred_positive']:.3f} positive - support "
             f"identification costs {bA['support_cost_factor']:.2f}x. The floor is "
@@ -527,7 +539,7 @@ def main():
             f"energy on average ({100 * bC['vessel_fraction_support_median']:.0f}% "
             f"median), so the support-only estimator over-predicts by "
             f"+{bC['support_only_bias']:.3f} (RMSE "
-            f"{bC['support_only_rmse']:.3f}). With the support known, the shipped "
+            f"{bC['support_only_rmse']:.3f}). With the support known, the SBD v3 "
             f"magnitude step is biased +{bD['raw_excess']['bias']:.4f} by that "
             f"same scatter; a "
             f"{bD['soft_threshold_kappa']:.1f}-sigma soft threshold removes the "
@@ -550,11 +562,11 @@ def main():
         add(Paragraph(
             "<b>F - difficulty is a dial, and the ranking survives it.</b> Scaling "
             "each band's within-window deviation by a declared factor moves the "
-            "clean-minute scatter, the support-oracle bound and the shipped "
+            "clean-minute scatter, the support-oracle bound and the SBD v3 "
             "estimator in lockstep (Table 2). Four findings: the family ranking is "
-            f"stable; allowing length 1 overtakes the shipped lengths only on the "
+            f"stable; allowing length 1 overtakes the SBD v3 lengths only on the "
             f"harder substrates ({f_l123}) while being 8.8% worse on the control; "
-            f"the all-rows OLS shrinkage optimum falls {f_k}, so the shipped "
+            f"the all-rows OLS shrinkage optimum falls {f_k}, so the SBD v3 "
             "k = 0.35 is calibrated for a substrate easier than the grid's top; "
             f"and the support lever persists ({f_cost}).", body))
         add(Paragraph(
@@ -604,31 +616,40 @@ def main():
         add(Paragraph(
             "<b>What follows for the submission.</b> When a per-window estimate "
             "carries little correlation with the target, its <i>spread</i> costs "
-            "RMSE rather than adding information. The published submissions show "
-            "the effect directly: the shipped family under its deployed map "
-            f"scores {bG['deployed_sim_v3_pooled']:.3f} on the simulator and "
-            f"{(1 - P['published']['submission_v18_public_score']):.3f} on the "
-            f"scored test (public {P['published']['submission_v18_public_score']:.3f}) "
-            f"- a {(1 - P['published']['submission_v18_public_score']) / bG['deployed_sim_v3_pooled']:.1f}x "
-            "transfer loss, against "
-            f"{(1 - P['published']['submission_v13_public_score']) / P['published']['submission_v13_sim_pooled_rmse']:.1f}x "
-            "for the retired inversion family - so the simulator overstates how "
-            "well the per-window estimate tracks the target. The judged "
-            "submissions therefore report the raw per-window shares <i>shrunk "
-            "toward the a-priori prior mean</i>: the weight was pre-declared as a "
-            "grid over k in {0.35, 0.50, 0.65}, all three built and uploaded, and "
-            "the measured public scores order monotonically in k "
-            f"(0.35: {P['published']['submission_v18_public_score']:.3f}, "
-            f"0.50: {P['published']['submission_v17_public_score']:.3f}, "
-            f"0.65: {P['published']['submission_v19_public_score']:.3f}). The "
-            "judged pair is the k = 0.35 and k = 0.50 files unless the pre-declared "
-            "v22 branch changes it; selecting among finished submissions by public "
-            "score is permitted, and we do not fit the weight to those scores (that "
-            "would be leaderboard probing). On the labelled substrate the target's "
-            "own spread bounds any constant predictor near 0.77-0.80; we do not "
-            "infer a narrow hidden-test level from the public subset, so shrinkage "
+            "RMSE rather than adding information. The shipped files show this "
+            "directly: v30 reaches RMSE "
+            f"{1 - P['published']['submission_v30_public_score']:.3f} on the scored "
+            f"test (public {P['published']['submission_v30_public_score']:.3f}), while "
+            "the simulator's in-sample correlation (about 0.79) overstates how well a "
+            "per-window estimate tracks the target. Under the measured target spread "
+            f"(sd {P['published']['target_sd']:.3f}), v30's public RMSE implies a "
+            f"test-side correlation of only about "
+            f"{np.sqrt(max(1 - ((1 - P['published']['submission_v30_public_score']) / P['published']['target_sd']) ** 2, 0)):.2f}. "
+            "Both shipped files are therefore <i>shrunk toward the a-priori prior "
+            "mean</i> and mean-matched to E[T] = 0.130787 (an admissible global "
+            "level under COMPLIANCE section 6); the ridge's shrink weight (0.537) and "
+            "the engine's binned mapping were fixed on the simulator before the test "
+            "pass, not fitted to a public score. Selecting among finished "
+            "submissions by public score is permitted; deriving a weight from those "
+            "scores is not, and we do not. On the labelled substrate the target's "
+            "own spread bounds any constant predictor near 0.79; we do not infer a "
+            "narrow hidden-test level from the public subset, so the shrinkage "
             "reports transfer uncertainty, not knowledge of the hidden target's "
             "spread.", body))
+    add(Paragraph(
+        "<b>What would be needed to reach the leader.</b> The leader's public 0.9963 is "
+        "a share RMSE of 0.0037, near the export's quantisation limit (99.97% of "
+        "variance), against v30's 18.8%. Two structural routes were measured and "
+        "closed. (i) Twin differencing identifies windows that share a background and "
+        "passage at different gains (simulator twins p99 residual 0.0063 vs SA-null p5 "
+        f"0.0449), but mask-aware coverage is only "
+        f"{P['published']['twin_coverage_masked']*100:.1f}% and the route is "
+        "cross-window (R2). (ii) A consecutive-minute difference fingerprint over all "
+        "1,642,177 archive transitions finds nearest distances of 0.31-1.5 dB and "
+        "next-minute verification of 0.88-25.7 dB, so no offset-only provenance match "
+        "exists (a multiplicative per-band channel is not excluded by this test, but "
+        "the route is forbidden as source identity, R3). The compliant ceiling is "
+        "therefore about 0.81-0.82.", body))
 
     # ------------------------------------------- 8. Track C closure
     if "track_c" in N.get("phase3", {}):
@@ -658,7 +679,7 @@ def main():
                 "length set, a generalised likelihood-ratio scan, a local-contrast "
                 "threshold, and soft support-free variants - on separate subsets of "
                 "that simulator (800 windows for the block-ratio sweep, 250 for the "
-                "likelihood-ratio scan), and none beat the shipped "
+                "likelihood-ratio scan), and none beat the SBD v3 "
                 f"rule (exact support {e6['v3']['exact_support_rate']:.3f}, Jaccard "
                 f"{e6['v3']['mean_jaccard']:.3f}, share RMSE "
                 f"{e6['v3']['pooled_rmse']:.4f}). Two findings shaped the search: the "
@@ -678,7 +699,7 @@ def main():
                 "<b>Passage-reference fit (E7).</b> Fitting the declared bank's full "
                 "spectra to the excess - the route the organisers' notebook suggests - "
                 "gains 2 % on the simulator's raw pooled RMSE "
-                f"({v3e7.get('raw_rmse', float('nan')):.4f} for the shipped family vs "
+                f"({v3e7.get('raw_rmse', float('nan')):.4f} for the SBD v3 family vs "
                 f"{tcfree.get('raw_rmse', float('nan')):.4f} for the template fit) and "
                 "shifts the correlation by 0.004 "
                 f"({v3e7.get('raw_corr', float('nan')):.3f} vs "
@@ -716,7 +737,7 @@ def main():
                 "and ratio calibrations over-extend instead. End to end the best "
                 "trajectory detector reaches exact support "
                 f"{best_traj['exact_support_rate']:.3f} and share RMSE "
-                f"{best_traj['pooled_rmse']:.4f} against the shipped rule's "
+                f"{best_traj['pooled_rmse']:.4f} against the SBD v3 rule's "
                 f"{v3row['exact_support_rate']:.3f} / {v3row['pooled_rmse']:.4f}. The "
                 "mechanism: the trajectory collapses each minute to one number before "
                 "matching, discarding the per-band structure where the "
@@ -759,7 +780,7 @@ def main():
                 "<b>Passage extent (E9): an independently seeded sensitivity check.</b> "
                 "A descriptive structural difference was that the test's "
                 "obvious-excess runs are longer than the original simulator's, and "
-                "the shipped support rule can only return 2-3 minutes, so it may "
+                "the SBD v3 support rule can only return 2-3 minutes, so it may "
                 "truncate a longer passage. The corpus fact behind that observation "
                 "is real: the declared VTUAD clips run a median "
                 f"{ce['raw_duration_min_median']:.1f} minutes, but the strict "
@@ -774,7 +795,7 @@ def main():
                 "Carlo substrates rather than a paired common-random comparison, "
                 "and the result is a sensitivity result rather than a causal "
                 "intervention. On the whole-clip substrate the "
-                "shipped estimator gets <i>worse</i>, not better: "
+                "SBD v3 estimator gets <i>worse</i>, not better: "
                 f"raw pooled RMSE {g1['sbd_v3_sim_v5_raw_rmse']:.4f} against "
                 f"{g1['sbd_v3_sim_v3_raw_rmse']:.4f} on the original simulator, and "
                 "the support rule's own RMSE rises from "
@@ -798,9 +819,8 @@ def main():
                 "hypothesis remains unresolved.", body))
         add(Paragraph(
             "<b>Verdict and what remains honest.</b> Per the pre-declared decision "
-            "rules, Track C closes with a no-upload verdict: the judged submissions "
-            "remain the shipped estimator's selected files unless the separately "
-            "pre-declared v22 branch changes the second slot. Passage extent is "
+            "rules, Track C closes with a no-upload verdict: the judged pair remains "
+            "v30 + v33, the two best per-window files we hold. Passage extent is "
             "therefore an unresolved simulator-fidelity limitation, not a confirmed "
             "or refuted mechanism. We did not re-fit the simulator's duration "
             "distribution to a test-side observable; doing so would be calibrating "
@@ -831,13 +851,15 @@ def main():
         "aggregation anywhere; the test comparison in Figure 6A is descriptive and is "
         "labelled as such.", body))
     add(Paragraph(
-        "<b>The judged submissions.</b> Both files are regenerated bit-for-bit (fixed "
-        "seeds; md5s pinned in <font face='Courier'>ARTIFACTS.md</font>) by "
-        "<font face='Courier'>python3 src/phase3_submit.py --k 0.35 --write "
-        "submission_v18.csv</font> and <font face='Courier'>--k 0.50 --write "
-        "submission_v17.csv</font> (~50 s each, 4 cores). There are no learned weights: "
-        "the estimator is a fixed per-window transform; inference is one pass over the "
-        "1,500 test windows and consumes no RNG. Declared splits: the labelled simulator "
+        "<b>The judged submissions.</b> Both files are regenerated bit-for-bit: "
+        "<font face='Courier'>submission_v30.csv</font> by "
+        "<font face='Courier'>python -m src.trackW_magnitude build --out "
+        "submission_v30.csv</font> (magnitude ridge on the labelled simulator) and "
+        "<font face='Courier'>submission_v33.csv</font> by "
+        "<font face='Courier'>python3 src/build_v33.py</font> (engine over the "
+        "simulator-calibrated mapping). "
+        "Inference is one pass over the 1,500 test windows. Declared splits: the "
+        "labelled simulator "
         "(seed 20261129, 2,200 windows) for calibration, released-SA fit stations for the "
         "background "
         "covariance (seed 20261201), and the held-out stations St Croix Island, Fish Hoek "

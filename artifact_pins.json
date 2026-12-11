@@ -16,6 +16,6 @@
     "verify the payload without requiring the ZIP to contain itself, and an",
     "explicitly supplied sibling PDF/pins/ZIP enables the hash and rebuild checks."
   ],
-  "writeup_underwater_vessel_noise.pdf": "ebbaed45edcd25bc237bac97e17a89fb",
-  "writeup_code.zip": "9b84202701f29ac05f9f0a9dd9f8d4d3"
+  "writeup_underwater_vessel_noise.pdf": "8ff7f6f43dbdd041f19459467eeaa8db",
+  "writeup_code.zip": "e664778e0a1a1bb239125edf9c484707"
 }
