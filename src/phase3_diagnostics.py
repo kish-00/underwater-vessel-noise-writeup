@@ -204,7 +204,12 @@ def main() -> None:
         "submission_v33_public_score": 0.805057221,
         "submission_v33_share_rmse": 0.194942778,
         "submission_v33_evidence_auc": 0.532711111,
-        "judged_pair": ["submission_v30.csv", "submission_v33.csv"],
+        "judged_pair": ["submission_v30.csv",
+                        "highest public score of submission_v33/v35/v36"],
+        "judged_pair_rule": "slot 1 fixed (submission_v30.csv); slot 2 = the "
+                             "higher-scoring of the engine and the two pre-built "
+                             "convex-blend tickets by public score (COMPLIANCE 5 "
+                             "selection; no weight fitted to those scores)",
         "target_mean": 0.130787,
         "target_mean_sq": 0.060730,
         "target_sd": 0.208865,

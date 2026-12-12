@@ -234,7 +234,7 @@
     "submission_v19_shrinkage_k": 0.65,
     "judged_pair": [
       "submission_v30.csv",
-      "submission_v33.csv"
+      "highest public score of submission_v33/v35/v36"
     ],
     "note": "public scores of our own finished submissions; recorded for the transfer-loss statement and the pre-declared shrinkage-grid report only, never used as an estimator input",
     "submission_v30_public_score": 0.811777124,
@@ -249,7 +249,8 @@
     "best_constant_score": 0.791135,
     "twin_coverage_masked": 0.175,
     "provenance_best_nb_dist": 0.312,
-    "provenance_best_next_dist": 0.878
+    "provenance_best_next_dist": 0.878,
+    "judged_pair_rule": "slot 1 fixed (submission_v30.csv); slot 2 = the higher-scoring of the engine (v33) and the two pre-built convex-blend tickets (v35, v36) by public score (COMPLIANCE section 5 selection; no weight fitted to those scores)"
   },
   "track_c": {
     "e3_background_bound": {
