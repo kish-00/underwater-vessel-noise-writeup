@@ -1,6 +1,6 @@
 {
   "_comment": [
-    "Expected md5 hashes for the write-up deliverables.",
+    "Expected sha256 hashes for the write-up deliverables.",
     "",
     "These two hashes live here rather than in `src/artifact_audit.py` because",
     "`src/artifact_audit.py` is itself shipped inside `writeup_code.zip`. A pin",
@@ -11,11 +11,16 @@
     "recorded hash is always exactly the delivered file's hash - in this",
     "repository and in the public write-up repository.",
     "",
+    "sha256 is the primary hash (2026-12-16 migration); md5 survives only in",
+    "historical notes. The originally delivered bytes are also preserved as",
+    "assets of the `writeup-final` release, so the exact submitted artifacts",
+    "remain verifiable regardless of later repository changes.",
+    "",
     "`src/artifact_audit.py` reads this file when present. A reviewer who extracts",
     "`writeup_code.zip` on its own can run `--scope package`; the package checks",
     "verify the payload without requiring the ZIP to contain itself, and an",
     "explicitly supplied sibling PDF/pins/ZIP enables the hash and rebuild checks."
   ],
-  "writeup_underwater_vessel_noise.pdf": "21bad858c117b37277878e05fd557e3b",
-  "writeup_code.zip": "113aa2b4847cf0ef8a03cbe26d99e346"
+  "writeup_underwater_vessel_noise.pdf": "1c3b09642672f19890bae81ed6dc061fb9c391df9cdf8ad855fcee040ca29f9a",
+  "writeup_code.zip": "e3c275543f24296f9ffb4fdf0387a7919196033ef11c53dce7150cf73fd5cbe3"
 }

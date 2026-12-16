@@ -82,6 +82,7 @@ class Artifact:
     rows: str = "-"
     public: str = "-"
     expected_md5: str = ""
+    expected_sha256: str = ""
     validate: bool = False
     critical: bool = False
     note: str = ""
@@ -121,6 +122,11 @@ def hashes(path: Path) -> tuple[str, str, int]:
             h_sha.update(chunk)
             h_md5.update(chunk)
     return h_sha.hexdigest(), h_md5.hexdigest(), size
+
+
+def _sha256_file(path: Path) -> str:
+    """sha256 of a file's bytes - the primary hash; md5 is legacy only."""
+    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 # ---------------------------------------------------------------------------
@@ -232,12 +238,12 @@ def zip_rebuilds_identically(root: Path, zip_path: Path) -> tuple[bool, str]:
             return False, f"ZIP rebuild failed: {tail[0] if tail else 'no output'}"
         if not out.exists():
             return False, "ZIP rebuild produced no output file"
-        delivered_md5 = hashlib.md5(zip_path.read_bytes()).hexdigest()
-        rebuilt_md5 = hashlib.md5(out.read_bytes()).hexdigest()
-    if delivered_md5 == rebuilt_md5:
-        return True, f"rebuilt from this checkout: md5 {rebuilt_md5}"
-    return False, (f"delivered md5 {delivered_md5} differs from rebuilt "
-                   f"md5 {rebuilt_md5}")
+        delivered_sha = _sha256_file(zip_path)
+        rebuilt_sha = _sha256_file(out)
+    if delivered_sha == rebuilt_sha:
+        return True, f"rebuilt from this checkout: sha256 {rebuilt_sha}"
+    return False, (f"delivered sha256 {delivered_sha} differs from rebuilt "
+                   f"sha256 {rebuilt_sha}")
 
 
 def pdf_rebuilds_identically(pdf_path: Path, root: Path | None = None,
@@ -281,12 +287,12 @@ def pdf_rebuilds_identically(pdf_path: Path, root: Path | None = None,
             return False, f"rebuild failed: {tail[0] if tail else 'no output'}"
         if not out.exists():
             return False, "PDF rebuild produced no output file"
-        rebuilt = hashlib.md5(out.read_bytes()).hexdigest()
-    delivered = hashlib.md5(pdf_path.read_bytes()).hexdigest()
+        rebuilt = _sha256_file(out)
+    delivered = _sha256_file(pdf_path)
     if rebuilt == delivered:
-        return True, f"rebuilt from the shipped inputs: md5 {rebuilt}"
-    return False, (f"rebuilt md5 {rebuilt} differs from the delivered "
-                   f"md5 {delivered}")
+        return True, f"rebuilt from the shipped inputs: sha256 {rebuilt}"
+    return False, (f"rebuilt sha256 {rebuilt} differs from the delivered "
+                   f"sha256 {delivered}")
 
 
 def package_pdf_rebuilds_identically(pdf_path: Path, root: Path) -> tuple[bool, str]:
@@ -316,12 +322,12 @@ def package_pdf_rebuilds_identically(pdf_path: Path, root: Path) -> tuple[bool, 
             return False, f"rebuild failed: {tail[0] if tail else 'no output'}"
         if not out.exists():
             return False, "PDF rebuild produced no output file"
-        rebuilt = hashlib.md5(out.read_bytes()).hexdigest()
-    delivered = hashlib.md5(pdf_path.read_bytes()).hexdigest()
+        rebuilt = _sha256_file(out)
+    delivered = _sha256_file(pdf_path)
     if rebuilt == delivered:
-        return True, f"rebuilt from the extracted package: md5 {rebuilt}"
-    return False, (f"delivered md5 {delivered} differs from rebuilt "
-                   f"md5 {rebuilt}")
+        return True, f"rebuilt from the extracted package: sha256 {rebuilt}"
+    return False, (f"delivered sha256 {delivered} differs from rebuilt "
+                   f"sha256 {rebuilt}")
 
 
 def zip_members(path: Path) -> tuple[list[str], list[str]]:
@@ -384,7 +390,7 @@ def relative(path: Path) -> str:
 
 
 def load_pins() -> dict[str, str]:
-    """Read the expected md5s of the write-up deliverables.
+    """Read the expected sha256s of the write-up deliverables.
 
     These pins live in `artifact_pins.json` at the repository root rather than
     in this file, because this file is shipped inside `writeup_code.zip`. A pin
@@ -394,7 +400,7 @@ def load_pins() -> dict[str, str]:
     the recorded hash is always exactly the delivered file's hash.
 
     A reviewer who extracts the zip on its own has no `artifact_pins.json`; the
-    md5 checks are then skipped (an artifact with no expected hash is not
+    hash checks are then skipped (an artifact with no expected hash is not
     checked) and every structural check still runs.
     """
     path = ROOT / "artifact_pins.json"
@@ -755,7 +761,7 @@ def _full_artifacts() -> list[Artifact]:
             seed="20261201 in Data/phase1/writeup/numbers.json",
             critical=True,
             kind="pdf",
-            expected_md5=pins.get("writeup_underwater_vessel_noise.pdf", ""),
+            expected_sha256=pins.get("writeup_underwater_vessel_noise.pdf", ""),
             note=(
                 "The PDF uploaded to Tally on 2026-11-30 was md5 "
                 "67f1b41c4b7bd9f9bdeec79e75aa679c (6 pages, commit d886387). "
@@ -791,7 +797,7 @@ def _full_artifacts() -> list[Artifact]:
             seed="byte-deterministic: fixed 2026-12-01 member timestamps",
             critical=True,
             kind="zip",
-            expected_md5=pins.get("writeup_code.zip", ""),
+            expected_sha256=pins.get("writeup_code.zip", ""),
             note=(
                 "Self-contained by construction: 19 `src/` helper modules, both "
                 "write-up scripts, `numbers.json`, `phase3_numbers.json`, "
@@ -936,7 +942,7 @@ def main() -> None:
                 audit.check("artifact_pins.json parses", False, str(exc))
             for art in audit.paths:
                 if art.path in pins:
-                    art.expected_md5 = pins[art.path].lower()
+                    art.expected_sha256 = pins[art.path].lower()
             audit.check(
                 "artifact_pins.json exists",
                 True,
@@ -947,7 +953,7 @@ def main() -> None:
                     pin = pins.get(name, "")
                     if pin:
                         art = next(a for a in audit.paths if a.path == name)
-                        got = hashes(root / art.path)[1].lower() \
+                        got = hashes(root / art.path)[0].lower() \
                             if (root / art.path).exists() else "-"
                         audit.check(
                             f"{name} pin is present",
@@ -980,6 +986,14 @@ def main() -> None:
             audit.check(f"{art.path} exists", True, f"{size} bytes")
         else:
             audit.check(f"{art.path} exists", False, "missing")
+        if art.expected_sha256:
+            expected = art.expected_sha256.lower()
+            got = sha256.lower()
+            audit.check(
+                f"{art.path} sha256",
+                got == expected,
+                f"expected {expected}, found {got}",
+            )
         if art.expected_md5:
             expected = art.expected_md5.lower()
             got = md5.lower()
@@ -1146,9 +1160,9 @@ def main() -> None:
                     pins = load_pins_from(pins_path)
                     expected = pins.get("writeup_underwater_vessel_noise.pdf", "")
                     audit.check(
-                        "external PDF md5 pin",
-                        bool(expected) and md5.lower() == expected.lower(),
-                        f"expected {expected or '-'}, found {md5}",
+                        "external PDF sha256 pin",
+                        bool(expected) and _sha.lower() == expected.lower(),
+                        f"expected {expected or '-'}, found {_sha}",
                     )
                 else:
                     audit.check("artifact_pins.json exists", False,
@@ -1312,6 +1326,7 @@ def main() -> None:
                 "seed": a.seed,
                 "rows": a.rows,
                 "expected_md5": a.expected_md5,
+                "expected_sha256": a.expected_sha256,
                 "md5": a.md5,
                 "sha256": a.sha256,
                 "bytes": a.size,

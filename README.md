@@ -73,8 +73,9 @@ that this package cannot redistribute, all declared in the write-up:
 
 Everything else the command needs - `src/phase3_baseline.py`, `src/phase3_eval.py`,
 `src/sim_faithful_v3.py`, `src/uvn_common.py` and their own imports - is in this
-ZIP. The expected md5s are pinned in the public repository's
-`ARTIFACTS.md` / `artifact_pins.json`.
+ZIP. The expected sha256 hashes are pinned in `artifact_pins.json`, which is
+outside the ZIP. The exact bytes delivered to the judges are also preserved as
+the `writeup-final` release.
 
 ## Commands (from the repository root)
 
